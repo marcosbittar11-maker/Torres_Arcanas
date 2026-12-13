@@ -48,29 +48,25 @@ Tropas são posicionadas no lado azul. Feitiços podem ser lançados em qualquer
 | index.html | Artefato jogável gerado e versionado |
 | server.mjs | Servidor local e rota de download |
 | verify.mjs | Testes das regras |
-| check.cjs | Roteiro de interface e resoluções com Playwright |
-| mobile.cjs | Verificação por toque e persistência com Playwright |
+| golden.mjs e golden.json | Hashes de 12 partidas reproduzíveis |
+| smoke.cjs | Fluxo da interface com Playwright, toque e mouse |
+| tools/timing.mjs | Tempo da implantação até a margem e da margem ao dano |
 | balance.mjs | Simulações de balanceamento |
 | DESENVOLVIMENTO.md | Histórico, decisões e pendências para continuar |
 
-## Testes de navegador
+## Verificação
 
-Os scripts usam Playwright e Chromium em /usr/bin/chromium. Playwright estava disponível globalmente no ambiente inicial e está fora das dependências do projeto. Em outra máquina, instale-o explicitamente.
+Durante uma fase, rode `npm test` para conferir regras e as 12 partidas de referência. O comando `node golden.mjs --update` substitui a referência e só deve ser usado ao aprovar mudanças de comportamento. Uma refatoração deve passar com o arquivo existente.
 
-```sh
-npm install --no-save --package-lock=false playwright
-node check.cjs
-```
+No portão, reconstrua com `npm run build` e rode `node smoke.cjs`. O roteiro serve o HTML por interceptação local do Playwright e dispensa servidor. Ele verifica menu, baralho após recarga, batalha, mana, pausa, desistência, erros de página e colisões das barras de vida com a mão e o cronômetro em 390×844, 844×390 e 1440×900. Também confere o layout em 720×920.
 
-Com npm start rodando em outro terminal, execute node mobile.cjs. Ajuste executablePath nos scripts se o Chromium estiver em outro caminho. Capturas são gravadas em /tmp, portanto esses roteiros foram preparados para Linux.
+Playwright é uma ferramenta externa disponível no ambiente de desenvolvimento. Se faltar, instale-o no ambiente de testes com `npm install --no-save --package-lock=false playwright`. A busca pelo Chromium segue a ordem `CHROMIUM_PATH`, `/opt/pw-browsers/chromium`, `/usr/bin/chromium` e navegador padrão do Playwright. As capturas ficam no diretório temporário do sistema, com prefixo `torres-`.
 
-O teste desktop intercepta a navegação para servir o HTML do disco. Ele captura telas e registra erros no console. O teste mobile usa a porta 3000 e contém asserções.
+Use `node tools/timing.mjs` para medir o ritmo em passos de 1/40 s. O script verifica os mínimos de Lupus e Granito. A opção `--baseline` permite medir uma versão anterior sem impor esses limites.
 
 ## Publicação e continuidade
 
-Um host estático pode servir index.html diretamente. A rota /Torres-Arcanas.html do servidor local oferece o mesmo conteúdo como download. Subir este repositório ao GitHub não configura hospedagem pública automaticamente.
-
-A prévia privada do ambiente inicial exigiu login no ChatGPT. O usuário relatou erro 400 após autenticar. A solução de hospedagem mobile continua pendente.
+O workflow de GitHub Pages publica o index.html versionado quando ele muda na main. A rota /Torres-Arcanas.html do servidor local oferece o mesmo conteúdo como download.
 
 Comece por [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md). Edite src/ e mantenha index.html sincronizado com npm run build.
 

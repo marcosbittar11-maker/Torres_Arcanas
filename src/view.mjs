@@ -96,7 +96,8 @@ export function launch(state){
     present.add(u.uid)
     let spr=this.sprites.get(u.uid)
     if(!spr){spr=this.add.image(x,y,u.tower?'t'+(u.team*2+(u.king?0:1)):u.art.sprite);this.sprites.set(u.uid,spr)}
-    let walk=u.walk?Math.sin(b.time*14+u.uid):0,attack=Math.sin((u.swing||0)/.28*Math.PI),spawn=Math.max(0,u.wait||0)/.45
+    let walk=u.walk?Math.sin(b.time*14+u.uid):0,attack=u.swing?Math.sin(u.swing/b.config.swingTime*Math.PI):0
+    const spawn=u.wait>0?u.wait/b.config.spawnDelay:0
     let w=h*spr.width/spr.height
     if(u.tower){
      w*=1.08

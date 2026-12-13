@@ -52,3 +52,24 @@ assert.equal(history.used[0],1.94)
 assert(!duel.deploy(1,1,250,100))
 assert.equal(history.used[0],1.94)
 console.log('OK · mana e baralhos independentes, histórico síncrono do jogador local')
+
+const custom=createDuel(fresh(),()=>.5,{
+ duration:3,overtime:1,speedScale:.5,towers:{lateralY:170,kingY:110,lateralRange:222},
+ mana:{start:5,max:7,period:2,phases:[{from:1,mult:5},{from:2,mult:2}]}
+})
+custom.think=Infinity
+assert.deepEqual(custom.towers.map(t=>t.y),[170,170,110,830,830,890])
+assert.equal(custom.towers[0].range,222)
+assert.equal(custom.towers[2].range,216)
+assert(custom.deploy(1,0,250,575))
+assert.equal(custom.troops[0].speed,cards[0].speed*.5)
+for(const [mana,mult] of [[2.25,1],[2.75,2],[3.25,2],[4.5,5]]){
+ custom.step(.5)
+ assert.equal(custom.manaMultiplier,mult)
+ assert.equal(custom.players[1].mana,mana)
+}
+custom.step(1)
+assert.equal(custom.players[0].mana,7)
+assert(custom.overtime)
+assert.equal(custom.timeLeft,1)
+console.log('OK · configuração de torres, velocidade, duração, prorrogação e fases de mana')

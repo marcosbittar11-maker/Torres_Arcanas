@@ -3,14 +3,14 @@ import {Battle,cards,level,clamp,dist,lane,bridge,FIELD,BANK} from './engine.mjs
 export const localPlayer=1
 
 // O duelo sorteia o baralho e o atraso inicial antes da primeira decisão.
-export function createDuel(profile,random=Math.random){
+export function createDuel(profile,random=Math.random,config={}){
  const shuffled=cards.map((_,i)=>i)
  for(let i=shuffled.length-1;i>0;i--){
   const j=Math.floor(random()*(i+1))
   ;[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]
  }
  const players=[{team:0,deck:shuffled},{team:1,deck:profile.deck}]
- const battle=new Battle(players,random)
+ const battle=new Battle(config,players,random)
  battle.rank=level(profile.trophies)
  battle.think=6-battle.rank*.91+random()
  battle.controllers.push(b=>{if(b.think<=0)bot(b,0,profile)})
@@ -56,7 +56,7 @@ function bot(b,player,p){
     const hits=enemy.filter(u=>dist(u,target)<116)
     const damage=hits.reduce((s,t)=>s+Math.min(c.spell.dmg,t.hp),0)
     const tower=b.towers.find(t=>t.team!==team&&t.hp&&dist(t,target)<140)
-    if(damage>230||tower&&(tower.hp<=c.spell.towerDmg||m>9||b.overtime))
+    if(damage>230||tower&&(tower.hp<=c.spell.towerDmg||m>b.config.mana.max-1||b.overtime))
      offer(damage/95+(tower?2:0)+(tower?.hp<=c.spell.towerDmg?28:0)+(urgency&&target.y<FIELD/2-10?4:0),target.x,target.y-(target.walk?24:0))
    }
   }else if(c.spell?.heal){
@@ -105,6 +105,6 @@ function bot(b,player,p){
  }
  if(!urgency&&m<4+skill*1.5&&!danger.length&&best.value<9&&b.timeLeft>15)return
  if(b.deploy(player,best.slot,best.x,best.y)){
-  b.think=([10.45,8.85,7.95,6.75,4.2,1.2][b.rank]+r()*(2.2-skill))*(urgency?.9-.25*skill:1)*(b.timeLeft<=60?.58:1)
+  b.think=([10.45,8.85,7.95,6.75,4.2,1.2][b.rank]+r()*(2.2-skill))*(urgency?.9-.25*skill:1)*(b.manaMultiplier>1?.58:1)
  }
 }

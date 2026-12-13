@@ -88,9 +88,10 @@ function hud(){
  const time=Math.ceil(b.timeLeft),str=Math.floor(time/60)+':'+String(time%60).padStart(2,'0')
  if($('time').textContent!==str)$('time').textContent=str
  $('time').style.color=b.overtime||time<=15?'#ff9075':''
- $('double').hidden=time>60
- if(time<=60)$('double').textContent=b.overtime?'PRORROGAÇÃO':'2× MANA'
- $('fill').style.width=mana*10+'%'
+ const mult=b.manaMultiplier
+ $('double').hidden=!b.overtime&&mult===1
+ if(!$('double').hidden)$('double').textContent=b.overtime?'PRORROGAÇÃO':mult+'× MANA'
+ $('fill').style.width=mana*100/b.config.mana.max+'%'
  if(+$('amount').textContent!==Math.floor(mana))$('amount').textContent=Math.floor(mana)
  for(let i=0;i<4;i++){
   const el=$('hand').children[i]

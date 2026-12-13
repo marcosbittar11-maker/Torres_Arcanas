@@ -1,10 +1,11 @@
+import {createDuel} from '../src/bot.mjs'
 import assert from 'node:assert/strict'
-import {Battle,fresh,cards} from '../src/engine.mjs'
+import {fresh,cards} from '../src/engine.mjs'
 
 function measure(id){
  const profile=fresh(),slot=profile.deck.indexOf(id)
  ;[profile.deck[0],profile.deck[slot]]=[id,profile.deck[0]]
- const b=new Battle(profile,()=>.5)
+ const b=createDuel(profile,()=>.5)
  b.think=Infinity
  assert(b.deploy(1,0,250,575))
  const unit=b.troops[0],tower=b.towers[0]

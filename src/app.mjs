@@ -1,4 +1,5 @@
-import {Battle,level,cards,arenas,fresh,award} from './engine.mjs'
+import {createDuel,localPlayer} from './bot.mjs'
+import {level,cards,arenas,fresh,award} from './engine.mjs'
 import {launch} from './view.mjs'
 const $=id=>document.getElementById(id)
 const key='torres-arcanas-v1'
@@ -26,7 +27,7 @@ function note(freq,duration=.13,vol=.05,end=freq,type='sine',delay=0){
 function tune(notes){notes.forEach((f,i)=>{note(f,.37,.08,f,'triangle',i*.13);note(f*2,.23,.026,f*2,'sine',i*.13)})}
 function event(e){
  if(e.type==='overtime'){toast('Prorrogação! A próxima torre decide.',2200);tune([293,371,440]);return}
- if(e.type==='collapse'){note(175,.78,.19,25,'triangle');tune(e.team?[330,262,196]:[392,494,587]);return}
+ if(e.type==='collapse'){note(175,.78,.19,25,'triangle');tune(e.team===state.b.players[localPlayer].team?[330,262,196]:[392,494,587]);return}
  if(e.type==='boom'||e.type==='quake'){note(145,.6,.2,24,'triangle');note(80,.52,.12,35,'sawtooth');return}
  if(e.type==='heal'){tune([523,659,784]);return}
  if(e.type==='spawn'){note(220,.23,.07,520);return}
@@ -35,7 +36,7 @@ function event(e){
   lastNote=audio.currentTime;note(e.type==='shot'?760:254,.14,.037,69,'triangle')
  }
 }
-const state={phase:'ready',modal:'',selected:null,hover:null,b:new Battle(p),tick,event}
+const state={localPlayer,phase:'ready',modal:'',selected:null,hover:null,b:createDuel(p),tick,event}
 let cache='',clock=0,notice,drag
 const art=(k,alt='')=>'<img src="'+ART[k]+'" alt="'+alt+'">'
 document.querySelectorAll('[data-art]').forEach(el=>el.src=ART[el.dataset.art])
@@ -64,9 +65,10 @@ function updateProfile(){
  $('points').textContent=p.trophies+(cap?' / '+cap:'')
  $('arena').setAttribute('aria-label','Arenas e troféus, '+loc)
  $('map').style.filter='hue-rotate('+hue+'deg)'
- $('rival').innerHTML=player(bot,av,p.trophies+l*6,0)
+ const team=state.b.players[localPlayer].team
+ $('rival').innerHTML=player(bot,av,p.trophies+l*6,1-team)
  $('rival').title='Bot • '+title
- $('human').innerHTML=player('Você',0,p.trophies,1)
+ $('human').innerHTML=player('Você',0,p.trophies,team)
  buttons()
 }
 function toast(msg,ms=1450){
@@ -78,7 +80,7 @@ function card(id,i,tag='button'){
  return '<'+tag+' class="card" data-slot="'+i+'" aria-label="'+c.name+', '+c.cost+' de mana"><span class="face">'+art(c.art.portrait)+'<span class="name">'+c.name+'</span></span><span class="cost">'+c.cost+'</span></'+tag+'>'
 }
 function hud(){
- const b=state.b,d=b.deck[1],mana=b.mana[1],key=d.join('')
+ const b=state.b,{deck:d,mana}=b.players[localPlayer],key=d.join(',')
  if(key!==cache){
   $('hand').innerHTML=d.slice(0,4).map((id,i)=>card(id,i)).join('')
   $('future').innerHTML=card(d[4],4,'div');cache=key
@@ -106,7 +108,7 @@ function tick(dt){
  if(b.result!==null)finish()
 }
 function reset(){
- close();state.b=new Battle(p);state.phase='ready';state.selected=null;state.hover=null;clock=0
+ close();state.b=createDuel(p);state.phase='ready';state.selected=null;state.hover=null;clock=0
  $('game').className='ready'+($('game').classList.contains('compact')?' compact':'')
  $('notice').classList.remove('show')
  updateProfile();hud()
@@ -119,8 +121,8 @@ function begin(){
 }
 function choose(i){
  if(state.modal||state.phase==='end')return
- const b=state.b,id=b.deck[1][i]
- if(b.mana[1]<cards[id].cost){toast('Mana insuficiente',800);note(165,.16,.06,85);return}
+ const b=state.b,id=b.players[localPlayer].deck[i]
+ if(b.players[localPlayer].mana<cards[id].cost){toast('Mana insuficiente',800);note(165,.16,.06,85);return}
  state.hover=null;state.selected=state.selected===i?null:i
  $('notice').classList.remove('show')
  if(state.selected!==null&&state.phase==='ready'&&!drag){
@@ -130,13 +132,13 @@ function choose(i){
 }
 function place(point){
  if(state.selected===null||state.modal||state.phase==='end')return
- const b=state.b,id=b.deck[1][state.selected]
- if(!b.valid(1,id,point.x,point.y)){
+ const b=state.b,id=b.players[localPlayer].deck[state.selected]
+ if(!b.valid(b.players[localPlayer].team,id,point.x,point.y)){
   toast(cards[id].spell?'Mire dentro da arena':point.y<558?'Posicione as tropas do seu lado':'Escolha um espaço livre',900);return
  }
  begin()
  $('notice').classList.remove('show')
- if(b.deploy(1,state.selected,point.x,point.y)){
+ if(b.deploy(localPlayer,state.selected,point.x,point.y)){
   state.selected=null;state.hover=null;$('notice').classList.remove('show');hud()
  }
 }
@@ -156,7 +158,7 @@ function options(){
  $('manual').onclick=guide
  if(play)$('giveup').onclick=()=>{
   open('quit','Desistir da batalha?','<p>Esta partida contará como derrota.</p>'+action('resume','Continuar','gold')+action('confirm','Desistir','blue warning'))
-  $('resume').onclick=close;$('confirm').onclick=()=>{state.b.result=0;finish(true)}
+  $('resume').onclick=close;$('confirm').onclick=()=>{state.b.result=1-state.b.players[localPlayer].team;finish(true)}
  }
 }
 function guide(){
@@ -191,7 +193,7 @@ function deck(){
   let i=+t.dataset.slot
   if(swap){
    ;[order[i],order[sel]]=[order[sel],order[i]]
-   swap=false;p.deck=order.slice();save();state.b.deck[1]=p.deck.slice();state.selected=null;hud()
+   swap=false;p.deck=order.slice();save();state.b.players[localPlayer].deck=p.deck.slice();state.selected=null;hud()
   }
   sel=i;display()
  }
@@ -200,11 +202,11 @@ function deck(){
 }
 function finish(quit=false){
  if(state.phase==='end')return
- const b=state.b,old=p.trophies,win=b.result===1,tie=b.result===2
+ const b=state.b,team=b.players[localPlayer].team,old=p.trophies,win=b.result===team,tie=b.result===2
  state.phase='end';state.selected=null;award(p,b.result);save()
  const diff=p.trophies-old,l=level(p.trophies)
  tune(win?[392,494,587,784,988]:tie?[494,494]:[330,294,247,165])
- open('end',win?'Vitória!':tie?'Empate':'Derrota','<div class="result">'+art('a0')+'<span>'+b.score[1]+'</span>'+art('crown')+'<span>'+b.score[0]+'</span>'+art('a'+arenas[b.rank][3])+'</div><div class="price">'+art('cup')+(diff>0?'+':'')+diff+' troféus</div><p>'+(quit?'Você desistiu da partida.':b.score.includes(3)?'A torre central caiu!':b.score[0]===b.score[1]?'Desempate pela vida total das torres.':'A disputa terminou por coroas.')+'</p><br><h2>'+(l>b.rank?'Nova arena! ':'')+arenas[l][1]+'</h2><p>'+p.trophies+' troféus · '+p.wins+' vitórias</p>'+action('retry','Jogar de novo','gold')+action('back','Voltar à arena'))
+ open('end',win?'Vitória!':tie?'Empate':'Derrota','<div class="result">'+art('a0')+'<span>'+b.score[team]+'</span>'+art('crown')+'<span>'+b.score[1-team]+'</span>'+art('a'+arenas[b.rank][3])+'</div><div class="price">'+art('cup')+(diff>0?'+':'')+diff+' troféus</div><p>'+(quit?'Você desistiu da partida.':b.score.includes(3)?'A torre central caiu!':b.score[1-team]===b.score[team]?'Desempate pela vida total das torres.':'A disputa terminou por coroas.')+'</p><br><h2>'+(l>b.rank?'Nova arena! ':'')+arenas[l][1]+'</h2><p>'+p.trophies+' troféus · '+p.wins+' vitórias</p>'+action('retry','Jogar de novo','gold')+action('back','Voltar à arena'))
  $('retry').onclick=()=>{reset();begin()};$('back').onclick=reset
 }
 function mute(){p.muted=!p.muted;save();buttons();note(660)}

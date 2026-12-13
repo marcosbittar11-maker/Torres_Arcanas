@@ -1,6 +1,5 @@
 import {cards} from './engine.mjs'
 const blue=0x1ea5ff,red=0xff353b
-const color=t=>t?blue:red
 const tau=Math.PI*2
 export function launch(state){
  const root=document.querySelector('#game'),barRoot=document.querySelector('#bars')
@@ -17,7 +16,9 @@ export function launch(state){
  }
  resize()
  const px=x=>(L+x*X/1000)*D,py=y=>(T+y*Y/1000)*D
- state.point=(x,y)=>state.b.adjustDrop(1,state.b.deck[1][state.selected],(x-L)/X*1000,(y-T)/Y*1000)
+ const local=()=>state.b.players[state.localPlayer]
+ const color=team=>team===local().team?blue:red
+ state.point=(x,y)=>state.b.adjustDrop(local().team,local().deck[state.selected],(x-L)/X*1000,(y-T)/Y*1000)
  class Field extends Phaser.Scene{
   preload(){
    const keys=Object.keys(ART).filter(k=>/^t\d/.test(k))
@@ -45,7 +46,7 @@ export function launch(state){
     this.sprites.clear()
     for(let t of b.towers){
      let bar=t.bar=document.createElement('div')
-     bar.className='health'+(t.team?' ally':'')+(t.king?' king':'')
+     bar.className='health'+(t.team===local().team?' ally':'')+(t.king?' king':'')
      bar.innerHTML='<i></i><b></b>'
      barRoot.append(bar)
     }
@@ -64,7 +65,7 @@ export function launch(state){
    }
    this.ghost.setVisible(false)
    if(state.selected!==null&&!state.modal){
-    const id=b.deck[1][state.selected],c=cards[id],pt=state.hover
+    const id=local().deck[state.selected],c=cards[id],pt=state.hover
     if(!c.spell){
      lo.fillStyle(0xff1b28,.17).fillRect(px(0),py(0),px(1000)-px(0),py(442))
      lo.lineStyle(2*s,0xffbca2,.96)
@@ -72,7 +73,7 @@ export function launch(state){
      lo.fillStyle(0x52bcff,.11).fillRect(px(0),py(558),px(1000)-px(0),py(1000)-py(558))
     }
     if(pt&&pt.x>=0&&pt.x<=1000&&pt.y>=0&&pt.y<=1000){
-     const good=b.valid(1,id,pt.x,pt.y),col=good?c.fx.aim??0x20ccff:0xff1d38
+     const good=b.valid(local().team,id,pt.x,pt.y),col=good?c.fx.aim??0x20ccff:0xff1d38
      if(good&&!c.spell){
       const unit=this.ghost.setTexture(c.art.sprite).setVisible(true)
       const gh=s*(c.art.ghost??c.art.height)

@@ -1,11 +1,12 @@
+import {createDuel} from './src/bot.mjs'
 import assert from 'node:assert/strict'
 import {createHash} from 'node:crypto'
 import {readFileSync,writeFileSync} from 'node:fs'
-import {Battle,fresh} from './src/engine.mjs'
+import {fresh} from './src/engine.mjs'
 import {lcg,scriptedPlayer} from './tools/strategy.mjs'
 
 function replay(rank,seed){
- const b=new Battle(fresh(),lcg(seed))
+ const b=createDuel(fresh(),lcg(seed))
  b.rank=rank
  const play=scriptedPlayer(b)
  while(b.result===null){
@@ -14,7 +15,7 @@ function replay(rank,seed){
   b.fx=[]
  }
  const sum=key=>b.troops.reduce((total,t)=>total+t[key],0)
- const state={result:b.result,score:b.score,time:b.time,mana:b.mana,
+ const state={result:b.result,score:b.score,time:b.time,mana:b.players.map(p=>p.mana),
   hp:b.towers.map(t=>t.hp),count:b.troops.length,x:sum('x'),y:sum('y'),troopHp:sum('hp')}
  return createHash('sha256').update(JSON.stringify(state)).digest('hex')
 }

@@ -1,7 +1,7 @@
 import {cards} from './cards.mjs'
 export {cards}
 const LATERAL_Y=160,KING_Y=100,LATERAL_RANGE=225,SPEED_SCALE=.75
-const BANK=442,FIELD=1000
+export const BANK=442,FIELD=1000
 export const arenas=[
  [0,'Vale Verde','Rúbio',1,'Aprendiz',0],
  [90,'Bosque Dourado','Faísca',2,'Escudeiro',-23],
@@ -13,8 +13,8 @@ export const arenas=[
 export function level(trophies){return arenas.filter(a=>a[0]<=trophies).length-1}
 export const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 const length2d=(dx,dy)=>Math.sqrt(dx*dx+dy*dy)
-const dist=(a,b)=>length2d(a.x-b.x,a.y-b.y)
-const lane=x=>x<500?0:1, bridge=l=>250+500*l
+export const dist=(a,b)=>length2d(a.x-b.x,a.y-b.y)
+export const lane=x=>x<500?0:1, bridge=l=>250+500*l
 export function fresh(){
  return {trophies:0,wins:0,played:0,muted:false,deck:cards.map((c,i)=>i),lanes:[1,1],used:cards.map(()=>1)}
 }
@@ -26,14 +26,11 @@ export function award(p,result){
 const copyPoint=({x,y})=>({x,y})
 // Team 0 is the opponent. All geometry and combat run in a fixed coordinate space.
 export class Battle{
- constructor(p,random=Math.random){
-  this.profile=p;this.rank=level(p.trophies);this.rnd=random
+ constructor(players,random=Math.random){
+  this.players=players.map(({team,deck,mana=6})=>({team,deck:deck.slice(),mana}))
+  this.controllers=[];this.listeners=[];this.think=Infinity;this.rnd=random
   this.time=0;this.timeLeft=180;this.overtime=false;this.result=null
-  this.score=[0,0];this.mana=[6,6];this.towers=[];this.troops=[];this.fx=[];this.pending=[];this.seq=0
-  const shuffled=cards.map((_,i)=>i)
-  for(let i=7;i>0;i--){let j=Math.floor(this.rnd()*(i+1));[shuffled[i],shuffled[j]]=[shuffled[j],shuffled[i]]}
-  this.deck=[shuffled,p.deck.slice()]
-  this.think=6-this.rank*.91+this.rnd()
+  this.score=[0,0];this.towers=[];this.troops=[];this.fx=[];this.pending=[];this.seq=0
   for(let team=0;team<2;team++)for(let k=0;k<3;k++){
    const king=k===2,hp=king?3200:2000,y=king?KING_Y:LATERAL_Y
    this.towers.push({uid:this.seq++,team,k,king,tower:true,x:king?500:bridge(k),y:team?FIELD-y:y,
@@ -62,15 +59,15 @@ export class Battle{
   const f=team?1000-y:y
   return f<=BANK && !this.towers.some(t=>t.hp>0&&dist({x,y},t)<t.rad+20)
  }
- deploy(team,slot,x,y){
-  const d=this.deck[team],id=d[slot],c=cards[id]
-  if(this.result!==null||slot<0||slot>3||!this.valid(team,id,x,y)||this.mana[team]<c.cost)return false
-  this.mana[team]-=c.cost;d.push(id);d[slot]=d.splice(4,1)[0]
-  if(team===1){
-   let p=this.profile
-   if(!c.spell)p.lanes=p.lanes.map((v,i)=>v*.86+(i===lane(x)?1:0))
-   p.used=p.used.map((v,i)=>v*.94+(i===id?1:0))
-  }
+ onPlay(listener){this.listeners.push(listener)}
+ deploy(player,slot,x,y){
+  const owner=this.players[player]
+  if(!owner||!Number.isInteger(slot)||slot<0||slot>3||this.result!==null)return false
+  const {team,deck}=owner,id=deck[slot],c=cards[id]
+  if(!this.valid(team,id,x,y)||owner.mana<c.cost)return false
+  owner.mana-=c.cost
+  deck.push(id);deck[slot]=deck.splice(4,1)[0]
+  for(const listener of this.listeners)listener({player,team,id,x,y})
   const point={x,y,team,id}
   if(c.spell){
    const {delay,pulses,interval,radius}=c.spell
@@ -216,9 +213,9 @@ export class Battle{
  step(dt){
   if(this.result!==null)return
   this.time+=dt;this.timeLeft=Math.max(0,this.timeLeft-dt)
-  for(let i=0;i<2;i++)this.mana[i]=Math.min(10,this.mana[i]+dt*(this.timeLeft<=60?2:1)/2.45)
+  for(const player of this.players)player.mana=Math.min(10,player.mana+dt*(this.timeLeft<=60?2:1)/2.45)
   this.think-=dt
-  if(this.think<=0)this.bot()
+  for(const controller of this.controllers)controller(this,dt)
   this.pending=this.pending.filter(a=>{a.delay-=dt;if(a.delay>0)return true;this.resolve(a);return false})
   for(let u of [...this.towers,...this.troops]){
    if(!u.hp)continue
@@ -242,91 +239,6 @@ export class Battle{
     const hp=i=>this.towers.filter(t=>t.team===i).reduce((s,t)=>s+t.hp,0)
     this.result=hp(0)===hp(1)?2:hp(0)>hp(1)?0:1
    }else{this.overtime=true;this.timeLeft=45;this.fx.push({type:'overtime'})}
-  }
- }
- bot(){
-  const skill=this.rank/5,r=this.rnd,p=this.profile,m=this.mana[0]
-  // Recent plays carry more weight. Estimate pressure on each lane and
-  // favor counters to the most frequent threats without seeing the hand.
-  const weights=p.used,total=weights.reduce((a,b)=>a+b,0)
-  const adaptation=.3+skill*.7
-  const counters=[
-   [2,0,4,1,-2,2,1,1], [0,0,2,0,4,0,2,0],
-   [0,2,0,1,-2,2,1,0], [1,4,0,0,4,2,0,1],
-   [4,-1,5,-1,0,-4,4,0], [0,0,1,-1,6,1,0,0],
-   [2,2,1,1,-3,2,1,0]
-  ]
-  const adapt=id=>weights.reduce((s,w,i)=>s+w*counters[id][i],0)*1.8*adaptation/total
-  this.think=.35+(1-skill)*.55
-  const enemy=this.troops.filter(t=>t.team===1),own=this.troops.filter(t=>!t.team)
-  const danger=enemy.filter(t=>t.y<FIELD-BANK+57)
-  const urgency=danger.some(t=>t.y<BANK+18)
-  const bias=(p.lanes[1]-p.lanes[0])/(p.lanes[0]+p.lanes[1])
-  let options=[]
-  for(let slot=0;slot<4;slot++){
-   const id=this.deck[0][slot],c=cards[id]
-   if(c.cost>m)continue
-   const offer=(value,x,y)=>{
-    x=clamp(x,25,975);y=clamp(y,25,c.spell?FIELD-25:BANK-8)
-    const pos=this.adjustDrop(0,id,x,y)
-    x=pos.x;y=pos.y
-    if(this.valid(0,id,x,y))options.push({slot,x,y,value:value+r()*(12-11*skill)})
-   }
-   if(c.spell?.dmg){
-    for(let target of [...enemy,...this.towers.filter(t=>t.team&&t.hp)]){
-     const hits=enemy.filter(u=>dist(u,target)<116)
-     const damage=hits.reduce((s,t)=>s+Math.min(c.spell.dmg,t.hp),0)
-     const tower=this.towers.find(t=>t.team&&t.hp&&dist(t,target)<140)
-     if(damage>230||tower&&(tower.hp<=c.spell.towerDmg||m>9||this.overtime))
-      offer(damage/95+(tower?2:0)+(tower?.hp<=c.spell.towerDmg?28:0)+(urgency&&target.y<FIELD/2-10?4:0),target.x,target.y-(target.walk?24:0))
-    }
-   }else if(c.spell?.heal){
-    for(let u of own){
-     let recovery=own.filter(t=>dist(u,t)<115).reduce((sum,t)=>sum+Math.min(c.spell.heal*c.spell.pulses,t.max-t.hp),0)
-     if(recovery>=150)offer(recovery/63+1,u.x,u.y+(u.walk?60:0))
-    }
-   }else for(let l=0;l<2;l++){
-    const threat=danger.filter(t=>lane(t.x)===l).sort((a,b)=>a.y-b.y),push=own.filter(t=>lane(t.x)===l)
-    const tower=this.towers[3+l],bx=bridge(l),sign=l?1:-1
-    const packed=threat.length>2,fly=threat.some(t=>t.fly),tank=threat.some(t=>t.targets.only==='towers')
-    
-    let value=1.5+(1-tower.hp/tower.max)*2+adapt(id)
-    let x=bx+(r()-.5)*84,y=BANK-52+r()*42
-    if(threat.length){
-     const lead=threat[0]
-     value+=3+Math.min(4,threat.length)+Math.max(0,(BANK+68-lead.y)/70)
-     if(c.targets.only==='towers')value-=9
-     if(fly)value+=c.targets.air?4:-8
-     if(packed&&c.attack.splash&&(!fly||c.targets.air))value+=4
-     if(tank&&c.bot.antiTank)value+=3
-     if(c.fly&&threat.some(u=>u.attack.splash&&u.targets.air))value-=5
-     x=lead.x+(r()-.5)*76;y=lead.y-(c.range>100?150:54)
-     if(push.length>=threat.length+2)value-=4
-    }else{
-     value-=bias*sign*adaptation*3
-     if(!push.length&&c.targets.only==='towers'&&m>6)value+=3
-     if(push.some(u=>u.hp>500)&&c.range>100)value+=4
-     if(push.length>3)value-=3
-     if(c.targets.only==='towers'&&m<8&&skill>.35){
-      const king=this.towers[2]
-      x=king.x+sign*(king.rad+45)
-      y=Math.max(25,king.y-60)
-     }
-     if(skill>=.6&&m>=8&&!push.length&&c.bot.opener)value+=2
-     if(skill>=.6&&push.some(t=>t.targets.only==='towers')&&c.range>=100)value+=3
-    }
-    offer(value,x,y)
-   }
-  }
-  if(!options.length)return
-  options.sort((a,b)=>b.value-a.value)
-  const best=options[0]
-  if(skill>=.6&&!danger.length&&m>=3&&own.some(u=>u.targets.only==='towers'&&u.y<FIELD-BANK+2)&&cards[this.deck[0][best.slot]].bot.support){
-   this.deploy(0,best.slot,best.x,best.y);this.think=1.7;return
-  }
-  if(!urgency&&m<4+skill*1.5&&!danger.length&&best.value<9&&this.timeLeft>15)return
-  if(this.deploy(0,best.slot,best.x,best.y)){
-   this.think=([10.45,8.85,7.95,6.75,4.2,1.2][this.rank]+r()*(2.2-skill))*(urgency?.9-.25*skill:1)*(this.timeLeft<=60?.58:1)
   }
  }
 }

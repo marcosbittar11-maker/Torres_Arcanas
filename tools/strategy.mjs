@@ -9,7 +9,7 @@ export function scriptedPlayer(b,strategy=2){
  let next=2
  return ()=>{
   if(b.time<next)return 0
-  const deck=b.deck[1],mana=b.mana[1]
+  const deck=b.players[1].deck,mana=b.players[1].mana
   let slot=deck.findIndex((id,j)=>j<4&&mana>=cards[id].cost)
   let x=strategy===0?250:b.rnd()<.5?250:750,y=578
   if(strategy===2){

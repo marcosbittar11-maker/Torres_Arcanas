@@ -229,10 +229,10 @@ Cada fase termina em um **portão**, o único ponto em que se roda o conjunto co
 
 Refatoração sem mudança de comportamento.
 
-- [ ] Esquema da seção 5.1 para as 8 cartas atuais, removendo todo `id===` (B1).
-- [ ] Jogadores e controladores, com o bot fora de `step` (B2, B3).
-- [ ] `config` de partida, incluindo torres e velocidade (B4, B11).
-- [ ] Perfil v2 com campo `version`, validação numérica, migração do v1 e arrays ajustados ao número de cartas (B7). A chave passa a ser `torres-arcanas-v2`, com leitura do v1.
+- [x] Esquema da seção 5.1 para as 8 cartas atuais, removendo todo `id===` (B1).
+- [x] Jogadores e controladores, com o bot fora de `step` (B2, B3).
+- [x] `config` de partida, incluindo torres e velocidade (B4, B11).
+- [x] Perfil v2 com campo `version`, validação numérica, migração do v1 e arrays ajustados ao número de cartas (B7). A chave passa a ser `torres-arcanas-v2`, com leitura do v1.
 
 **Portão:** golden idêntico, `npm test` e smoke.
 

@@ -75,7 +75,7 @@ function toast(msg,ms=1450){
 }
 function card(id,i,tag='button'){
  const c=cards[id]
- return '<'+tag+' class="card" data-slot="'+i+'" aria-label="'+c.name+', '+c.cost+' de mana"><span class="face">'+art('c'+id)+'<span class="name">'+c.name+'</span></span><span class="cost">'+c.cost+'</span></'+tag+'>'
+ return '<'+tag+' class="card" data-slot="'+i+'" aria-label="'+c.name+', '+c.cost+' de mana"><span class="face">'+art(c.art.portrait)+'<span class="name">'+c.name+'</span></span><span class="cost">'+c.cost+'</span></'+tag+'>'
 }
 function hud(){
  const b=state.b,d=b.deck[1],mana=b.mana[1],key=d.join('')
@@ -124,7 +124,7 @@ function choose(i){
  state.hover=null;state.selected=state.selected===i?null:i
  $('notice').classList.remove('show')
  if(state.selected!==null&&state.phase==='ready'&&!drag){
-  toast(cards[id].radius?'Mire o feitiço na arena':'Toque no seu lado para começar',1400)
+  toast(cards[id].spell?'Mire o feitiço na arena':'Toque no seu lado para começar',1400)
  }
  note(490+i*50,.14,.07,690);hud()
 }
@@ -132,7 +132,7 @@ function place(point){
  if(state.selected===null||state.modal||state.phase==='end')return
  const b=state.b,id=b.deck[1][state.selected]
  if(!b.valid(1,id,point.x,point.y)){
-  toast(cards[id].radius?'Mire dentro da arena':point.y<558?'Posicione as tropas do seu lado':'Escolha um espaço livre',900);return
+  toast(cards[id].spell?'Mire dentro da arena':point.y<558?'Posicione as tropas do seu lado':'Escolha um espaço livre',900);return
  }
  begin()
  $('notice').classList.remove('show')

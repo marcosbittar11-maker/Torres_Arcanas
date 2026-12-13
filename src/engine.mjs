@@ -1,15 +1,7 @@
+import {cards} from './cards.mjs'
+export {cards}
 const LATERAL_Y=160,KING_Y=100,LATERAL_RANGE=225,SPEED_SCALE=.75
 const BANK=442,FIELD=1000
-export const cards=[
- {name:'Lupus',cost:3,hp:670,dmg:114,rate:1.05,range:28,speed:83,role:'Espadachim',desc:'O primeiro golpe causa o dobro de dano. Ideal para interceptar invasores.'},
- {name:'Íris',cost:3,hp:312,dmg:77,rate:1,range:202,speed:61,air:true,role:'Arqueira',desc:'Acerta alvos terrestres e aéreos. Cada terceira flecha causa dano duplo.'},
- {name:'Granito',cost:5,hp:1470,dmg:174,rate:1.55,range:32,speed:46,role:'Colosso',desc:'Só ataca torres. Ao cair, causa 145 de dano às tropas terrestres próximas.'},
- {name:'Meteoro',cost:4,radius:121,dmg:370,role:'Feitiço de impacto',desc:'Cai após meio segundo. Causa 370 de dano a tropas e 135 a torres inimigas.'},
- {name:'Morcegos',cost:2,hp:90,dmg:46,rate:0.85,range:24,speed:108,air:true,fly:true,count:4,role:'Enxame voador',desc:'Quatro voadores cruzam o rio sem ponte. Fortes em grupo, frágeis contra ataques em área.'},
- {name:'Nival',cost:4,hp:425,dmg:89,rate:1.38,range:175,speed:57,air:true,role:'Mago de gelo',desc:'Atinge terra e ar em área. Reduz em 40% a velocidade de movimento e ataque de tropas por 1,7 s.'},
- {name:'Bambu',cost:4,hp:830,dmg:128,rate:1.22,range:47,speed:71,role:'Mestre do bastão',desc:'Gira o bastão e acerta todos os inimigos terrestres ao redor de uma vez.'},
- {name:'Seiva',cost:2,radius:138,role:'Feitiço de cura',desc:'Cura até 320 de vida por tropa aliada dentro da área em 4 pulsos. Não afeta torres.'}
-]
 export const arenas=[
  [0,'Vale Verde','Rúbio',1,'Aprendiz',0],
  [90,'Bosque Dourado','Faísca',2,'Escudeiro',-23],
@@ -45,12 +37,12 @@ export class Battle{
   for(let team=0;team<2;team++)for(let k=0;k<3;k++){
    const king=k===2,hp=king?3200:2000,y=king?KING_Y:LATERAL_Y
    this.towers.push({uid:this.seq++,team,k,king,tower:true,x:king?500:bridge(k),y:team?FIELD-y:y,
-    hp,max:hp,rad:king?64:46,dmg:king?91:77,range:king?216:LATERAL_RANGE,rate:king?.95:.9,cool:.5,air:true})
+    hp,max:hp,rad:king?64:46,dmg:king?91:77,range:king?216:LATERAL_RANGE,rate:king?.95:.9,cool:.5,hits:0,targets:{ground:true,air:true},attack:{kind:'projectile'}})
   }
  }
  // Snap a drop on an occupied tower to the nearest clear tile.
  adjustDrop(team,id,x,y){
-  if(!cards[id]?.radius && x>=0&&x<=1000&&y>=0&&y<=1000){
+  if(!cards[id]?.spell && x>=0&&x<=1000&&y>=0&&y<=1000){
    if((team?FIELD-y:y)<=FIELD/2)y=team?Math.max(y,FIELD-BANK):Math.min(y,BANK)
    for(const t of this.towers){
     if(t.team!==team||!t.hp)continue
@@ -66,7 +58,7 @@ export class Battle{
  }
  valid(team,id,x,y){
   if(!cards[id]||x<0||x>1000||y<0||y>1000)return false
-  if(cards[id].radius)return true
+  if(cards[id].spell)return true
   const f=team?1000-y:y
   return f<=BANK && !this.towers.some(t=>t.hp>0&&dist({x,y},t)<t.rad+20)
  }
@@ -76,63 +68,65 @@ export class Battle{
   this.mana[team]-=c.cost;d.push(id);d[slot]=d.splice(4,1)[0]
   if(team===1){
    let p=this.profile
-   if(!c.radius)p.lanes=p.lanes.map((v,i)=>v*.86+(i===lane(x)?1:0))
+   if(!c.spell)p.lanes=p.lanes.map((v,i)=>v*.86+(i===lane(x)?1:0))
    p.used=p.used.map((v,i)=>v*.94+(i===id?1:0))
   }
   const point={x,y,team,id}
-  if(id===3){
-   this.fx.push({...point,type:'meteor'})
-   this.pending.push({...point,delay:.5})
-  }else if(id===7){
-   this.fx.push({...point,type:'heal'})
-   for(let i=0;i<4;i++)this.pending.push({...point,delay:i*.85})
+  if(c.spell){
+   const {delay,pulses,interval,radius}=c.spell
+   this.fx.push({...point,type:c.fx.cast,radius})
+   for(let i=0;i<pulses;i++)this.pending.push({...point,delay:delay+i*interval})
   }else{
    this.fx.push({...point,type:'spawn'})
-   const n=c.count||1
+   const n=c.count
    for(let i=0;i<n;i++){
-    const pos={x:clamp(x+(n>1?(i%2?23:-23):0),15,985),y:clamp(y+(n>1?(i<2?-21:21):0),18,982)}
-    this.troops.push({...pos,...c,speed:c.speed*SPEED_SCALE,team,id,lane:lane(x),uid:this.seq++,max:c.hp,rad:c.fly?15:id===2?33:23,wait:.45,slow:0,cool:0,hits:0,dir:team?-1:1})
+    const pos={x:clamp(x+(n>1?(i%2?1:-1)*c.formation.x:0),15,985),y:clamp(y+(n>1?(i<2?-1:1)*c.formation.y:0),18,982)}
+    this.troops.push({...pos,...c,speed:c.speed*SPEED_SCALE,team,id,lane:lane(x),uid:this.seq++,max:c.hp,wait:.45,slow:0,cool:0,hits:0,dir:team?-1:1})
    }
   }
   return true
  }
- hurt(t,damage,slow=false){
+ hurt(t,damage,slow){
   if(t.hp<=0)return
   t.hp=Math.max(0,t.hp-damage);t.flash=.105
-  if(slow&&!t.tower)t.slow=1.7
+  if(slow&&!t.tower){t.slow=slow.duration;t.slowScale=slow.scale}
   if(!t.hp){
    if(t.tower){
     this.score[1-t.team]=t.king?3:this.score[1-t.team]+1
     this.fx.push({...copyPoint(t),type:'collapse',team:t.team})
    }else{
     this.fx.push({...copyPoint(t),type:'vanish',team:t.team})
-    if(t.id===2){
-     this.fx.push({...copyPoint(t),type:'quake'})
-     for(let u of this.troops)if(u.team!==t.team&&!u.fly&&dist(u,t)<=115)this.hurt(u,145)
+    if(t.onDeath){
+     const {radius,dmg,air}=t.onDeath
+     this.fx.push({...copyPoint(t),type:t.fx.burst,id:t.id,radius})
+     for(let u of this.troops)if(u.team!==t.team&&(air||!u.fly)&&dist(u,t)<=radius)this.hurt(u,dmg)
     }
    }
   }
  }
  resolve(a){
-  if(a.id===3){
-   for(let t of [...this.troops,...this.towers])if(t.team!==a.team&&dist(t,a)<=121+t.rad*.5)this.hurt(t,t.tower?135:370)
-   this.fx.push({...a,type:'boom'})
-  }else if(a.id===7){
-   for(let t of this.troops)if(t.hp>0&&t.team===a.team&&dist(t,a)<=138){t.hp=Math.min(t.max,t.hp+80);this.fx.push({...copyPoint(t),type:'plus'})}
-  }else{
-   let t=a.target
-   if(a.id===5){
-    for(let u of [...this.troops,...this.towers])if(u.team!==a.team&&dist(u,t)<=88)this.hurt(u,a.damage,true)
-    this.fx.push({...copyPoint(t),type:'frost'})
-   }else this.hurt(t,a.damage)
-  }
+  const card=cards[a.id],spell=card?.spell
+  if(spell?.dmg){
+   for(let t of [...this.troops,...this.towers])if(t.team!==a.team&&dist(t,a)<=spell.radius+t.rad*.5)
+    this.hurt(t,t.tower?spell.towerDmg:spell.dmg)
+   this.fx.push({...a,type:card.fx.burst,radius:spell.radius})
+  }else if(spell?.heal){
+   for(let t of this.troops)if(t.hp>0&&t.team===a.team&&dist(t,a)<=spell.radius){
+    t.hp=Math.min(t.max,t.hp+spell.heal)
+    this.fx.push({...copyPoint(t),type:'plus',id:a.id})
+   }
+  }else if(card?.attack.splash){
+   const {splash,slow}=card.attack
+   for(let u of [...this.troops,...this.towers])if(u.team!==a.team&&dist(u,a.target)<=splash)this.hurt(u,a.damage,slow)
+   this.fx.push({...copyPoint(a.target),type:card.fx.burst,id:a.id,radius:splash})
+  }else this.hurt(a.target,a.damage)
  }
  target(u){
-  const legal=t=>t.hp>0&&t.team!==u.team&&(!t.fly||u.air)&&(!u.tower||!t.tower)
+  const legal=t=>t.hp>0&&t.team!==u.team&&(t.fly?u.targets.air:u.targets.ground)&&(!u.tower||!t.tower)
   const edge=t=>dist(t,u)-t.rad
   if(u.target&&legal(u.target)&&edge(u.target)<=u.range+5)return u.target
   let best=null,score=Infinity
-  if(u.id!==2)for(let t of this.troops){
+  if(u.targets.only!=='towers')for(let t of this.troops){
    if(!legal(t))continue
    let d=edge(t)
    if(d>(u.tower?u.range:Math.max(165,u.range+28)))continue
@@ -182,14 +176,17 @@ export class Battle{
  attack(u,t){
   u.cool=u.rate;u.hits++;u.swing=.28
   if(Math.abs(u.x-t.x)>5)u.dir=Math.sign(t.x-u.x)
-  const damage=u.dmg*((u.id===0&&u.hits===1)||(u.id===1&&u.hits%3===0)?2:1)
-  if(u.range>=100){
+  const {firstHitMult,everyNth,kind,splash}=u.attack
+  let damage=u.dmg
+  if(u.hits===1&&firstHitMult)damage*=firstHitMult
+  if(everyNth&&u.hits%everyNth.n===0)damage*=everyNth.mult
+  if(kind==='projectile'){
    const delay=.12+dist(u,t)/1250
    this.pending.push({target:t,team:u.team,damage,id:u.id,delay})
    this.fx.push({...copyPoint(u),type:'shot',team:u.team,id:u.id,target:t,delay})
-  }else if(u.id===6){
-   this.fx.push({...copyPoint(u),type:'spin'})
-   for(let other of [...this.troops,...this.towers])if(!other.fly&&other.team!==u.team&&dist(u,other)<=94+other.rad)this.hurt(other,damage)
+  }else if(kind==='spin'){
+   this.fx.push({...copyPoint(u),id:u.id,type:u.fx.burst,radius:splash})
+   for(let other of [...this.troops,...this.towers])if(!other.fly&&other.team!==u.team&&dist(u,other)<=splash+other.rad)this.hurt(other,damage)
   }else{
    this.hurt(t,damage)
    this.fx.push({...copyPoint(t),type:'slash',team:u.team})
@@ -228,7 +225,7 @@ export class Battle{
    u.walk=false;u.flash=Math.max(0,(u.flash||0)-dt);u.swing=Math.max(0,(u.swing||0)-dt)
    if(u.wait>0){u.wait-=dt;continue}
    if(u.slow>0)u.slow-=dt
-   const elapsed=dt*(u.slow>0?.6:1)
+   const elapsed=dt*(u.slow>0?u.slowScale:1)
    u.cool-=elapsed
    let t=u.target=this.target(u)
    if(!t)continue
@@ -270,53 +267,53 @@ export class Battle{
    const id=this.deck[0][slot],c=cards[id]
    if(c.cost>m)continue
    const offer=(value,x,y)=>{
-    x=clamp(x,25,975);y=clamp(y,25,c.radius?FIELD-25:BANK-8)
+    x=clamp(x,25,975);y=clamp(y,25,c.spell?FIELD-25:BANK-8)
     const pos=this.adjustDrop(0,id,x,y)
     x=pos.x;y=pos.y
     if(this.valid(0,id,x,y))options.push({slot,x,y,value:value+r()*(12-11*skill)})
    }
-   if(id===3){
+   if(c.spell?.dmg){
     for(let target of [...enemy,...this.towers.filter(t=>t.team&&t.hp)]){
      const hits=enemy.filter(u=>dist(u,target)<116)
-     const damage=hits.reduce((s,t)=>s+Math.min(370,t.hp),0)
+     const damage=hits.reduce((s,t)=>s+Math.min(c.spell.dmg,t.hp),0)
      const tower=this.towers.find(t=>t.team&&t.hp&&dist(t,target)<140)
-     if(damage>230||tower&&(tower.hp<=135||m>9||this.overtime))
-      offer(damage/95+(tower?2:0)+(tower?.hp<=135?28:0)+(urgency&&target.y<FIELD/2-10?4:0),target.x,target.y-(target.walk?24:0))
+     if(damage>230||tower&&(tower.hp<=c.spell.towerDmg||m>9||this.overtime))
+      offer(damage/95+(tower?2:0)+(tower?.hp<=c.spell.towerDmg?28:0)+(urgency&&target.y<FIELD/2-10?4:0),target.x,target.y-(target.walk?24:0))
     }
-   }else if(id===7){
+   }else if(c.spell?.heal){
     for(let u of own){
-     let recovery=own.filter(t=>dist(u,t)<115).reduce((sum,t)=>sum+Math.min(320,t.max-t.hp),0)
+     let recovery=own.filter(t=>dist(u,t)<115).reduce((sum,t)=>sum+Math.min(c.spell.heal*c.spell.pulses,t.max-t.hp),0)
      if(recovery>=150)offer(recovery/63+1,u.x,u.y+(u.walk?60:0))
     }
    }else for(let l=0;l<2;l++){
     const threat=danger.filter(t=>lane(t.x)===l).sort((a,b)=>a.y-b.y),push=own.filter(t=>lane(t.x)===l)
     const tower=this.towers[3+l],bx=bridge(l),sign=l?1:-1
-    const packed=threat.length>2,fly=threat.some(t=>t.fly),tank=threat.some(t=>t.id===2)
+    const packed=threat.length>2,fly=threat.some(t=>t.fly),tank=threat.some(t=>t.targets.only==='towers')
     
     let value=1.5+(1-tower.hp/tower.max)*2+adapt(id)
     let x=bx+(r()-.5)*84,y=BANK-52+r()*42
     if(threat.length){
      const lead=threat[0]
      value+=3+Math.min(4,threat.length)+Math.max(0,(BANK+68-lead.y)/70)
-     if(id===2)value-=9
-     if(fly)value+=c.air?4:-8
-     if(packed&&(id===5||id===6&&!fly))value+=4
-     if(tank&&(id===0||id===4))value+=3
-     if(id===4&&threat.some(u=>u.id===5))value-=5
+     if(c.targets.only==='towers')value-=9
+     if(fly)value+=c.targets.air?4:-8
+     if(packed&&c.attack.splash&&(!fly||c.targets.air))value+=4
+     if(tank&&c.bot.antiTank)value+=3
+     if(c.fly&&threat.some(u=>u.attack.splash&&u.targets.air))value-=5
      x=lead.x+(r()-.5)*76;y=lead.y-(c.range>100?150:54)
      if(push.length>=threat.length+2)value-=4
     }else{
      value-=bias*sign*adaptation*3
-     if(!push.length&&id===2&&m>6)value+=3
+     if(!push.length&&c.targets.only==='towers'&&m>6)value+=3
      if(push.some(u=>u.hp>500)&&c.range>100)value+=4
      if(push.length>3)value-=3
-     if(id===2&&m<8&&skill>.35){
+     if(c.targets.only==='towers'&&m<8&&skill>.35){
       const king=this.towers[2]
       x=king.x+sign*(king.rad+45)
       y=Math.max(25,king.y-60)
      }
-     if(skill>=.6&&m>=8&&!push.length&&[0,2,6].includes(id))value+=2
-     if(skill>=.6&&push.some(t=>t.id===2)&&c.range>=100)value+=3
+     if(skill>=.6&&m>=8&&!push.length&&c.bot.opener)value+=2
+     if(skill>=.6&&push.some(t=>t.targets.only==='towers')&&c.range>=100)value+=3
     }
     offer(value,x,y)
    }
@@ -324,7 +321,7 @@ export class Battle{
   if(!options.length)return
   options.sort((a,b)=>b.value-a.value)
   const best=options[0]
-  if(skill>=.6&&!danger.length&&m>=3&&own.some(u=>u.id===2&&u.y<FIELD-BANK+2)&&[1,5].includes(this.deck[0][best.slot])){
+  if(skill>=.6&&!danger.length&&m>=3&&own.some(u=>u.targets.only==='towers'&&u.y<FIELD-BANK+2)&&cards[this.deck[0][best.slot]].bot.support){
    this.deploy(0,best.slot,best.x,best.y);this.think=1.7;return
   }
   if(!urgency&&m<4+skill*1.5&&!danger.length&&best.value<9&&this.timeLeft>15)return

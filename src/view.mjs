@@ -20,13 +20,15 @@ export function launch(state){
  state.point=(x,y)=>state.b.adjustDrop(1,state.b.deck[1][state.selected],(x-L)/X*1000,(y-T)/Y*1000)
  class Field extends Phaser.Scene{
   preload(){
-   for(const k of Object.keys(ART))if(/^[tu]\d/.test(k))this.load.image(k,ART[k])
+   const keys=Object.keys(ART).filter(k=>/^t\d/.test(k))
+   for(const c of cards)if(c.art.sprite)keys.push(c.art.sprite)
+   for(const k of keys)this.load.image(k,ART[k])
   }
   create(){
    this.below=this.add.graphics().setDepth(-2)
    this.above=this.add.graphics().setDepth(9999)
    this.sprites=new Map()
-   this.ghost=this.add.image(0,0,'u0').setDepth(9998).setAlpha(.7).setVisible(false)
+   this.ghost=this.add.image(0,0,'__DEFAULT').setDepth(9998).setAlpha(.7).setVisible(false)
    const refresh=()=>{
     resize();this.scale.resize(Math.round(W*D),Math.round(H*D))
     Object.assign(this.game.canvas.style,{width:W+'px',height:H+'px'})
@@ -63,27 +65,27 @@ export function launch(state){
    this.ghost.setVisible(false)
    if(state.selected!==null&&!state.modal){
     const id=b.deck[1][state.selected],c=cards[id],pt=state.hover
-    if(!c.radius){
+    if(!c.spell){
      lo.fillStyle(0xff1b28,.17).fillRect(px(0),py(0),px(1000)-px(0),py(442))
      lo.lineStyle(2*s,0xffbca2,.96)
      for(let i=0;i<1000;i+=25)lo.lineBetween(px(i),py(442),px(i+14),py(442))
      lo.fillStyle(0x52bcff,.11).fillRect(px(0),py(558),px(1000)-px(0),py(1000)-py(558))
     }
     if(pt&&pt.x>=0&&pt.x<=1000&&pt.y>=0&&pt.y<=1000){
-     const good=b.valid(1,id,pt.x,pt.y),col=good?c.radius?id===7?0x56ff84:0xffb727:0x20ccff:0xff1d38
-     if(good&&!c.radius){
-      const unit=this.ghost.setTexture('u'+id).setVisible(true)
-      const gh=s*(id===2?96:id===4?51:78)
+     const good=b.valid(1,id,pt.x,pt.y),col=good?c.fx.aim??0x20ccff:0xff1d38
+     if(good&&!c.spell){
+      const unit=this.ghost.setTexture(c.art.sprite).setVisible(true)
+      const gh=s*(c.art.ghost??c.art.height)
       unit.setDisplaySize(gh*unit.width/unit.height,gh).setPosition(px(pt.x),py(pt.y)-gh*.35)
      }
-     const rad=c.radius||49
+     const rad=c.spell?.radius||49
      hi.fillStyle(col,.23).fillEllipse(px(pt.x),py(pt.y),rad*X*D/500,rad*Y*D/500)
      hi.lineStyle(3*s,good?0xffffff:0xff3845,.95).strokeEllipse(px(pt.x),py(pt.y),rad*X*D/500,rad*Y*D/500)
     }
    }
    const present=new Set()
    for(let u of [...b.towers,...b.troops]){
-    let x=px(u.x),y=py(u.y),h=s*(u.tower?(u.king?132:116):[78,75,96,0,45,76,80][u.id])
+    let x=px(u.x),y=py(u.y),h=s*(u.tower?(u.king?132:116):u.art.height)
     if(u.hp<=0){
      if(u.bar)u.bar.hidden=true
      lo.fillStyle(0x493127,.43).fillEllipse(x,y,h*.85,h*.39)
@@ -92,7 +94,7 @@ export function launch(state){
     }
     present.add(u.uid)
     let spr=this.sprites.get(u.uid)
-    if(!spr){spr=this.add.image(x,y,u.tower?'t'+(u.team*2+(u.king?0:1)):'u'+u.id);this.sprites.set(u.uid,spr)}
+    if(!spr){spr=this.add.image(x,y,u.tower?'t'+(u.team*2+(u.king?0:1)):u.art.sprite);this.sprites.set(u.uid,spr)}
     let walk=u.walk?Math.sin(b.time*14+u.uid):0,attack=Math.sin((u.swing||0)/.28*Math.PI),spawn=Math.max(0,u.wait||0)/.45
     let w=h*spr.width/spr.height
     if(u.tower){
@@ -124,15 +126,14 @@ export function launch(state){
    for(let [id,sprite] of this.sprites)if(!present.has(id)){sprite.destroy();this.sprites.delete(id)}
    this.eventsFX=this.eventsFX.filter(e=>{
     const age=b.time-e.start
-    const length=e.delay&&e.type==='shot'?e.delay:({meteor:.5,heal:3.1,collapse:1,slash:.19,plus:.62,spawn:.48,boom:.63}[e.type]||.37)
+    const card=cards[e.id],fx=card?.fx
+    const length=e.type==='shot'?e.delay:({meteor:card?.spell?.delay,heal:3.1,collapse:1,slash:.19,plus:.62,spawn:.48,boom:.63}[e.type]||.37)
     const f=age/length
     if(f>=1||e.x==null)return false
     let x=px(e.x),y=py(e.y),g=hi,col=color(e.team)
     if(e.type==='shot'||e.type==='meteor'){
-     const fire=e.type==='meteor',r=(fire?26:e.id===1?5:9)*s
-     if(fire)col=0xff6319
-     if(e.id===5)col=0x8ffbff
-     if(e.id===1)col=0xffd754
+     const fire=e.type==='meteor',r=(fx?.shot??9)*s
+     col=fx?.color??col
      for(let i=6;i>=0;i--){
       const t=Math.max(0,f-i*.04)
       const xx=fire?x+(1-t)*140*s:x+(px(e.target.x)-x)*t
@@ -142,8 +143,10 @@ export function launch(state){
      }
      return true
     }
-    let rad={quake:115,spin:94,frost:88,boom:121,collapse:115,heal:138,slash:31,spawn:49,vanish:30,plus:20}[e.type]
-    col={quake:0xb87946,spin:0xffcd38,frost:0x8bf6ff,boom:0xff7616,collapse:0xff9e3b,heal:0x48ff89,slash:0xfffee1,plus:0x65ff78}[e.type]||col
+    const rad=e.radius??{collapse:115,slash:31,spawn:49,vanish:30,plus:20}[e.type]
+    if(e.type==='heal')col=fx.color
+    else if(e.type==='plus'||e.type===fx?.burst)col=fx.impact??fx.color
+    else col={collapse:0xff9e3b,slash:0xfffee1}[e.type]??col
     if(e.type==='heal'){
      lo.fillStyle(col,.2).fillEllipse(x,y,rad*X*D/500,rad*Y*D/500)
      lo.lineStyle(4*s,col,.7).strokeEllipse(x,y,rad*X*D/500,rad*Y*D/500)

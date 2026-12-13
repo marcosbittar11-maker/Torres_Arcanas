@@ -70,7 +70,7 @@ export function launch(state){
     Object.assign(this.game.canvas.style,{width:W+'px',height:H+'px'})
    }
    new ResizeObserver(refresh).observe(root);refresh()
-   if(params.has('stress'))this.crowd=crowd(state.b)
+   if(params.has('stress')){root.classList.add('stress');this.crowd=crowd(state.b)}
    if(['stress','rigs','debug'].some(k=>params.has(k)))diagnostics(this,Object.values(rigs).flatMap(r=>r.parts.map(p=>p.key)))
    if(params.has('rigs'))this.review=gallery(this,root)
    state.loaded=true

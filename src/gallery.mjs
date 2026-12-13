@@ -26,7 +26,8 @@ export function gallery(scene,root){
    const x=col*(1.2+i),y=row*(j+.96)
    grid.fillStyle((i+j)%2?0x19354d:0x203e55).fillRoundedRect(x-col*.49,y-row*.49,col*.98,row*.98,6)
    const death=rows[j]==='death',spawn=rows[j]==='spawn'
-   const scale=death?.68:spawn?.74:rows[j]==='attack'?.88:1
+   const scale=death?.64:spawn?.62:rows[j]==='attack'?.88:1
+   if(death&&actor.rig.template==='flyer')actor.fallCenter=y
    actor.setPosition(x+size*(death?.17:0),y+size*(death?.23:.46)).setScale(size*scale/100)
   }
  }
@@ -40,6 +41,7 @@ export function gallery(scene,root){
    if(clip==='idle')t=(time/1.6)%1
    if(clip==='walk')t=(time/.72)%1
    if(clip==='attack')t=2*t-1
+   if(actor.fallCenter!=null)actor.y=actor.fallCenter+actor.scaleY*(24-64*t)
    pose(actor,clip,t,time)
   }
  }

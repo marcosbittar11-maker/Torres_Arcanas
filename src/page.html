@@ -1,0 +1,40 @@
+<!doctype html>
+<html lang="pt-BR"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#10263a">
+<title>Torres Arcanas</title>
+<style>/*CSS*/</style>
+</head><body>
+<main id="game" class="ready">
+<div id="map"></div><div id="shade"></div>
+<div id="board"></div>
+<div id="bars"></div>
+<img id="logo" data-art="logo" alt="Torres Arcanas">
+<button id="arena" class="plate"><span id="rank"></span><b id="location"></b><span id="progress"><img data-art="cup" alt="Troféus"><i id="advance"></i><span id="points"></span></span></button>
+<nav id="menu">
+ <button id="deck" class="blue"><img data-art="deck" alt=""><span>Baralho</span></button>
+ <button id="guide" class="blue"><img data-art="book" alt=""><span>Como jogar</span></button>
+</nav>
+<div id="timer" class="plate"><img data-art="watch" alt=""><span id="time">3:00</span><small id="double" hidden>2× MANA</small></div>
+<div id="controls">
+ <button id="sound" class="square" aria-label="Alternar som"></button>
+ <button id="settings" class="square" aria-label="Opções"></button>
+</div>
+<div id="rival" class="player"></div><div id="human" class="player"></div>
+<button id="fight" class="gold"><img data-art="swords" alt="">Batalhar</button>
+<div id="hud">
+ <div id="hand"></div>
+ <div id="energy"><div id="fill"></div><i></i><img data-art="mana" alt="Mana"><b id="amount">6</b></div>
+ <div id="next"><span>Próxima</span><div id="future"></div></div>
+</div>
+<div id="notice" role="status"></div>
+<div id="overlay" hidden><section role="dialog" aria-modal="true" aria-labelledby="title" class="plate" id="dialog">
+ <header><h1 id="title"></h1><button id="close" class="square" aria-label="Fechar">×</button></header>
+ <div id="body"></div>
+</section></div>
+</main>
+<script>/*PHASER*/</script>
+<script>const ART=/*ART*/;</script>
+<script>/*JS*/</script>
+</body></html>

@@ -1,0 +1,14 @@
+# Orientações para agentes
+
+Leia README.md e DESENVOLVIMENTO.md antes de alterar o jogo.
+
+- Edite src/. index.html é gerado por npm run build.
+- Mantenha o HTML final autocontido, incluindo imagens, fontes e motor.
+- Preserve generated_images/ e os recortes em assets/.
+- Após alterar regras, execute npm test. Após alterar a interface, reconstrua e confira desktop e mobile.
+- As dependências e caminhos dos testes de navegador estão no README.
+- Preserve a separação entre simulação e renderização Phaser.
+- Os IDs das cartas são seus índices no array cards e estão ligados ao perfil salvo, às imagens e ao bot.
+- O perfil usa a chave torres-arcanas-v1. Planeje migração ao alterar o formato.
+- Preserve o afastamento das torres laterais solicitado pelo usuário e documentado em DESENVOLVIMENTO.md.
+- Confirme os resultados das ferramentas antes de declarar push, publicação ou acesso mobile.

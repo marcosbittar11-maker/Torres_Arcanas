@@ -39,3 +39,44 @@ export function gallery(scene,root){
   }
  }
 }
+
+// Campo sintético. Nenhuma unidade de teste entra em Battle ou no perfil.
+export function crowd(b){
+ const troops60=Array.from({length:60},(_,i)=>{
+  const c=troops[(i+Math.floor(i/10))%troops.length],team=i<30?0:1
+  return {...c,uid:100+i,max:c.hp,team,dir:team?-1:1,walk:true,
+   y:238+Math.floor(i/10)*104,x:60+(i%10)*96}
+ })
+ const field={config:b.config,towers:b.towers.map(t=>({...t})),troops:troops60,fx:[],time:0}
+ return dt=>{
+  field.time+=dt
+  for(const u of troops60){
+   u.x+=u.dir*u.speed*b.config.speedScale*dt
+   if(u.x<35||u.x>965)u.dir*=-1
+  }
+  return field
+ }
+}
+
+export function diagnostics(scene,keys){
+ const {game,sprites}=scene
+ const active=()=>[...sprites.values()].filter(s=>s.rig)
+ window.arcanaDebug={
+  renderer:game.renderer.type===Phaser.WEBGL?'webgl':'canvas',
+  missing:keys.filter(k=>!scene.textures.exists(k)),
+  parts:keys.length,
+  actors:()=>active().map(s=>({clip:s.clip,parts:s.rig.parts.length,phase:s.phase})),
+  measure:()=>new Promise(resolve=>{
+   let count=-12,start,frame,work=0
+   const begin=()=>{frame=performance.now();if(count===0)start=frame}
+   const finish=()=>{
+    const end=performance.now()
+    if(count>=0)work+=end-frame
+    if(++count<60)return
+    game.events.off('prestep',begin);game.events.off('postrender',finish)
+    resolve({troops:active().length,frames:count,work:work/count,interval:(end-start)/count})
+   }
+   game.events.on('prestep',begin);game.events.on('postrender',finish)
+  })
+ }
+}

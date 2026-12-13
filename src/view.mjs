@@ -1,5 +1,5 @@
 import {rigs} from './rig.mjs'
-import {gallery} from './gallery.mjs'
+import {gallery,crowd,diagnostics} from './gallery.mjs'
 import {pose,puppet,fall} from './puppet.mjs'
 import {cards,dist} from './engine.mjs'
 const blue=0x1ea5ff,red=0xff353b
@@ -64,13 +64,16 @@ export function launch(state){
     Object.assign(this.game.canvas.style,{width:W+'px',height:H+'px'})
    }
    new ResizeObserver(refresh).observe(root);refresh()
+   if(params.has('stress'))this.crowd=crowd(state.b)
+   if(['stress','rigs','debug'].some(k=>params.has(k)))diagnostics(this,Object.values(rigs).flatMap(r=>r.parts.map(p=>p.key)))
    if(params.has('rigs'))this.review=gallery(this,root)
    state.loaded=true
   }
   update(now,delta){
    if(this.review)return this.review(now)
-   state.tick(Math.min(.12,delta/1000))
-   let b=state.b,lo=this.below.clear(),hi=this.above.clear(),s=S*D/1000
+   const dt=Math.min(.12,delta/1000)
+   if(!this.crowd)state.tick(dt)
+   let b=this.crowd?this.crowd(dt):state.b,lo=this.below.clear(),hi=this.above.clear(),s=S*D/1000
    if(this.last!==b){
     this.last=b;this.eventsFX=[];barRoot.replaceChildren()
     for(let sprite of this.sprites.values())sprite.destroy()

@@ -11,18 +11,23 @@ export function gallery(scene,root){
  const grid=scene.add.graphics().setDepth(-1)
  rows.forEach((clip,j)=>troops.forEach((c,i)=>{
   const actor=puppet(scene,c.art.rig)
-  if(actor)actors.push({actor,clip,i,j})
+  if(actor){
+   actor.clip=clip;actor.since=-Infinity // O relógio da galeria pode retroceder.
+   actors.push({actor,clip,i,j})
+  }
  }))
  function resize(){
   const {width:w,height:h}=scene.scale
-  const col=w/(troops.length+.7),row=h/(rows.length+.46),size=Math.min(col*.65,row*.82)
+  const col=w/(troops.length+.7),row=h/(rows.length+.46),size=Math.min(col*.56,row*.72)
   grid.clear()
   labels.forEach((label,i)=>label.setPosition(col*(1.2+i),row*.23).setScale(size/150))
   names.forEach((label,j)=>label.setPosition(col*.35,row*(.96+j)).setScale(size/155))
   for(const {actor,i,j} of actors){
    const x=col*(1.2+i),y=row*(j+.96)
    grid.fillStyle((i+j)%2?0x19354d:0x203e55).fillRoundedRect(x-col*.49,y-row*.49,col*.98,row*.98,6)
-   actor.setPosition(x,y+size*.46).setScale(size/100)
+   const death=rows[j]==='death',spawn=rows[j]==='spawn'
+   const scale=death?.68:spawn?.74:rows[j]==='attack'?.88:1
+   actor.setPosition(x+size*(death?.17:0),y+size*(death?.23:.46)).setScale(size*scale/100)
   }
  }
  scene.scale.on('resize',resize);resize()

@@ -74,6 +74,8 @@ export function pose(group,clip,t,time,hitTime=1){
   group.clip=clip
  }
  const mix=ease((time-group.since)/fade)
+ const dt=time-(group.lastTime??time)
+ group.lastTime=time
  const tracks=rig.clips[clip]
  for(const bone of order){
   const {name,parent,pose:p,from,delay}=bone
@@ -87,7 +89,10 @@ export function pose(group,clip,t,time,hitTime=1){
   if(delay){
    const phase=(time-delay)*6.5
    p[1]+=(name==='tail'?11:name==='cape'?7:4)*Math.sin(phase)
-   p[1]-=(parent.rotation||0)*.24
+   // A rotação da junta secundária segue a do pai com atraso exponencial.
+   if(bone.follow==null||dt<0)bone.follow=parent.rotation
+   bone.follow+=(parent.rotation-bone.follow)*(1-Math.exp(-dt/delay))
+   p[1]+=(bone.follow-parent.rotation)*.6
   }
   // No primeiro golpe a contribuição anterior se dissipa, mas o impulso entra no próprio quadro.
   if(mix<1){

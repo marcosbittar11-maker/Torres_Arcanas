@@ -1,7 +1,10 @@
+import {rigs} from './rig.mjs'
+import {gallery} from './gallery.mjs'
 import {cards} from './engine.mjs'
 const blue=0x1ea5ff,red=0xff353b
 const tau=Math.PI*2
 export function launch(state){
+ const params=new URLSearchParams(location.search)
  const root=document.querySelector('#game'),barRoot=document.querySelector('#bars')
  const map=document.querySelector('#map')
  let W,H,D,S,X,Y,L,T
@@ -23,6 +26,7 @@ export function launch(state){
   preload(){
    const keys=Object.keys(ART).filter(k=>/^t\d/.test(k))
    for(const c of cards)if(c.art.sprite)keys.push(c.art.sprite)
+   for(const rig of Object.values(rigs))for(const {key} of rig.parts)if(ART[key])keys.push(key)
    for(const k of keys)this.load.image(k,ART[k])
   }
   create(){
@@ -35,9 +39,11 @@ export function launch(state){
     Object.assign(this.game.canvas.style,{width:W+'px',height:H+'px'})
    }
    new ResizeObserver(refresh).observe(root);refresh()
+   if(params.has('rigs'))this.review=gallery(this,root)
    state.loaded=true
   }
   update(now,delta){
+   if(this.review)return this.review(now)
    state.tick(Math.min(.12,delta/1000))
    let b=state.b,lo=this.below.clear(),hi=this.above.clear(),s=S*D/1000
    if(this.last!==b){
@@ -168,6 +174,6 @@ export function launch(state){
    })
   }
  }
- new Phaser.Game({type:Phaser.CANVAS,width:W,height:H,parent:'board',transparent:true,banner:false,
+ new Phaser.Game({type:params.get('renderer')==='canvas'?Phaser.CANVAS:Phaser.AUTO,width:W,height:H,parent:'board',transparent:true,banner:false,
   scene:Field,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},fps:{target:60}})
 }

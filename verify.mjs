@@ -1,3 +1,5 @@
+import {rigs} from './src/rig.mjs'
+import {existsSync} from 'node:fs'
 import {migrate} from './src/profile.mjs'
 import {createDuel} from './src/bot.mjs'
 import assert from 'node:assert/strict'
@@ -94,3 +96,24 @@ assert.deepEqual(migrate({used:[...legacy.used,3]}).used,legacy.used)
 assert.deepEqual(migrate({lanes:[.2]}).lanes,[.2,1])
 assert.deepEqual(migrate({lanes:[.3,.7,5]}).lanes,[.3,.7])
 console.log('OK · migração v1/v2, JSON inválido, números, IDs e tamanhos de arrays')
+
+for(const c of cards.filter(c=>c.art.sprite)){
+ const rig=rigs[c.art.rig]
+ assert(rig,c.name)
+ const names=new Set(['root','hips',...rig.parts.map(p=>p.name)])
+ for(const part of rig.parts){
+  assert(existsSync('assets/'+part.key+'.webp'),part.key)
+  const seen=new Set()
+  for(let k=part.name;k!=='root';k=rig.parents[k]){
+   assert(names.has(k)&&!seen.has(k),part.key)
+   seen.add(k)
+  }
+ }
+ for(const key of ['idle','walk','attack','hit','spawn','death']){
+  for(const track of Object.values(rig.clips[key])){
+   assert(track.every((f,i)=>f.every(Number.isFinite)&&(!i||f[0]>track[i-1][0])),key)
+   if(key==='attack')assert(track.some(f=>f[0]===0))
+  }
+ }
+}
+console.log('OK · partes, hierarquias e trilhas dos rigs')

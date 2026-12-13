@@ -41,7 +41,9 @@ Tropas são posicionadas no lado azul. Feitiços podem ser lançados em qualquer
 | src/bot.mjs | Criação do duelo, controlador e adaptação |
 | src/profile.mjs | Perfil v2, validação e migração |
 | src/app.mjs | Menus, entrada, perfil local, sons e integração com a simulação |
-| src/view.mjs | Cena Phaser, sprites, efeitos e coordenadas |
+| src/view.mjs | Cena Phaser, seleção de poses, efeitos e coordenadas |
+| src/rig.mjs e src/puppet.mjs | Moldes, juntas, clipes e montagem das imagens |
+| src/gallery.mjs | Galeria de animações e cena de desempenho |
 | src/style.css | Layout responsivo |
 | src/page.html | Template do HTML final |
 | assets/ | Imagens WebP utilizadas no jogo |
@@ -62,6 +64,8 @@ Tropas são posicionadas no lado azul. Feitiços podem ser lançados em qualquer
 Durante uma fase, rode `npm test` para conferir regras e as 12 partidas de referência. O comando `node golden.mjs --update` substitui a referência e só deve ser usado ao aprovar mudanças de comportamento. Uma refatoração deve passar com o arquivo existente.
 
 No portão, reconstrua com `npm run build` e rode `node smoke.cjs`. O roteiro confere a migração de um perfil v1 e serve o HTML por interceptação local do Playwright e dispensa servidor. Ele verifica menu, baralho após recarga, batalha, mana, pausa, desistência, erros de página e colisões das barras de vida com a mão e o cronômetro em 390×844, 844×390 e 1440×900. Também confere o layout em 720×920.
+
+A cena usa Phaser.AUTO. Para testar Canvas use `?renderer=canvas`. Abra `?rigs` para examinar os seis clipes de cada personagem e `?stress` para ver 60 tropas em movimento. Use `&renderer=canvas` para combinar as opções. O smoke exige que o Chromium consiga iniciar WebGL, além de Canvas, e compara os pixels de quatro quadros da passada. Mede o custo do Phaser e o intervalo entre quadros com CPU normal e com desaceleração de 4× por CDP. Os prompts e instruções de montagem estão no DESENVOLVIMENTO.md.
 
 Playwright é uma ferramenta externa disponível no ambiente de desenvolvimento. Se faltar, instale-o no ambiente de testes com `npm install --no-save --package-lock=false playwright`. A busca pelo Chromium segue a ordem `CHROMIUM_PATH`, `/opt/pw-browsers/chromium`, `/usr/bin/chromium` e navegador padrão do Playwright. As capturas ficam no diretório temporário do sistema, com prefixo `torres-`.
 

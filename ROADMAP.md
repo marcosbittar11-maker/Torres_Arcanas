@@ -120,7 +120,7 @@ Foi feito um build temporário com 160/88, fora do repositório, em 390×844 e 1
 
 Os lotes A e B cobrem o pedido. A Chuva de Espinhos entra porque um enxame de 14 unidades exige uma resposta barata.
 
-## 4. Animação: pesquisa e proposta
+## 4. Animação articulada
 
 ### Por que a arte atual não serve
 
@@ -130,39 +130,21 @@ Cada sprite atual é uma imagem única em vista 3/4. Os membros se sobrepõem, c
 
 | Ferramenta | Licença | O que oferece | Uso aqui |
 | --- | --- | --- | --- |
-| [Rigby2D](https://github.com/jaisurya-dev-art/rigby2d) | Apache-2.0, código aberto | Editor no navegador ou desktop. AutoRig a partir de PSD, SVG ou PNG em camadas. Plugin oficial para Phaser 3.60+ (`this.add.rigby()`, WebGL). Exporta sprite sheets. Python e MCP para automação | **Recomendada** |
+| [Rigby2D](https://github.com/jaisurya-dev-art/rigby2d) | Apache-2.0, código aberto | Editor no navegador ou desktop. AutoRig a partir de PSD, SVG ou PNG em camadas. Plugin oficial para Phaser 3.60+ (`this.add.rigby()`, WebGL). Exporta sprite sheets. Python e MCP para automação | Avaliada |
 | [Bone 2D](https://github.com/iamgatz/Bone-2D) | MIT, código aberto | Editor no navegador com AutoRig. Exporta sprite sheet com JSON, sequência PNG e formato Spine. Player web próprio em MIT | Alternativa |
 | [DragonBonesJS](https://github.com/DragonBones/DragonBonesJS) | MIT (runtime) | Runtime com suporte a Phaser 3.12+. Hoje recomenda o editor LoongBones | Reserva |
 | Spine | Editor pago. O runtime exige licença do editor | Padrão da indústria | Não recomendada |
 | [facebookresearch/AnimatedDrawings](https://github.com/facebookresearch/AnimatedDrawings) | MIT | Anima desenhos humanoides simples a partir de uma imagem | Não serve para arte 3D com armadura |
 | [pyxld-kris/clash-royale-clone](https://github.com/pyxld-kris/clash-royale-clone) | — | Clone em Phaser com animação quadro a quadro em pixel art (`helpers/generateAnimations.js`) | Só referência |
 
-Rigby2D e Bone 2D são de 2026 e não foram testados aqui. A maturidade deles será validada no spike.
+### Decisão técnica da Fase 3
 
-### Decisão técnica a tomar no spike
+O jogo usa um runtime próprio de recorte (cut-out) no Phaser. Rigby2D e Bone 2D exigiriam trabalho em interface gráfica. Com as juntas declaradas em JavaScript, o processo é automatizável, funciona em Canvas e WebGL e mantém o HTML dentro do orçamento sem uma dependência nova. A escolha substitui o estudo comparativo previsto para Lupus.
 
-- **Runtime esquelético** (plugin do Rigby2D): poucos KB por personagem, animação suave, exige WebGL. Em aparelhos sem WebGL, usa o sprite estático.
-- **Sprite sheet pré-renderizado:** funciona em Canvas. Custo estimado de 200 a 350 KB por personagem no HTML, ou cerca de 7 MB a mais com 20 personagens. Essa é uma estimativa a confirmar.
-
-### Pipeline proposto
-
-1. **Moldes de esqueleto reutilizáveis:**
-   - Bípede: Lupus, Íris, Nival, Bambu, Louva-a-deus, Salamandra e Rainha.
-   - Pesado: Granito e Escaravelho.
-   - Voador: Morcegos e Baiacu.
-   - Miniatura: Formigas.
-
-   Com nomes de ossos padronizados, as animações de um molde servem para todos os personagens dele. O trabalho por personagem passa a ser arte e ajuste do rig.
-2. **Arte em partes:** o gerador de imagens recebe o sprite atual como referência e um prompt de "folha de partes", com pose neutra em 3/4 virada para a direita e membros sem sobreposição. A limpeza é feita em Photopea ou Krita quando necessário. Este ambiente não gera imagens: os prompts e a especificação de camadas são entregues na fase.
-3. **Animações por molde:**
-   - idle
-   - walk
-   - attack, com quadro de impacto no início, alinhado ao dano imediato da simulação
-   - hit
-   - death
-
-   A spawn continua como efeito.
-4. **Integração em `view.mjs`:** o estado da simulação escolhe a animação (`walk`, `swing`, `flash`, morte), sem tocar na simulação.
+1. **Arte.** Cada folha transparente corresponde a uma tropa na vista 3/4 para a direita. `atlas.sh --parts` aplica os recortes e gera WebP. Os prompts e a montagem estão em [DESENVOLVIMENTO.md](DESENVOLVIMENTO.md#animação-articulada-fase-3).
+2. **Moldes.** Bípede para Lupus, Íris, Nival e Bambu, pesado para Granito e voador para Morcegos. Os nomes de ossos e o formato das trilhas permitem acrescentar miniatura e flutuante na Fase 4.
+3. **Animação.** Imagens filhas de um Container seguem uma hierarquia de ossos. Keyframes interpolados com suavização definem respiração, passada, preparação, impacto, recuperação, reação, entrada e queda. A distância percorrida modula a passada. Acessórios seguem o corpo com atraso.
+4. **Integração.** A cena lê o estado da tropa, espelha o rig por `u.dir` e usa os sprites u* no fantasma ou quando faltam peças. `Phaser.AUTO` escolhe o renderizador e `?renderer=canvas` força Canvas. A galeria fica em `?rigs` e a cena de desempenho em `?stress`.
 
 ### Fora do escopo inicial
 
@@ -239,20 +221,21 @@ Refatoração sem mudança de comportamento.
 ### Fase 2 — Modos de mana, desempenho e 2×2 offline (M)
 
 - [ ] Modos Clássico (1×, depois 2× no fim), 2×, 3×, 5× e Mana Infinita. Troféus contam só no Clássico (D4). O ritmo do bot acompanha o multiplicador (B5).
-- [ ] Grade espacial em `separate` e `target`, com meta de 200 unidades abaixo de 0,5 ms/passo. Migração para `Phaser.AUTO` (WebGL) com fallback (R1–R3). Atualize o golden uma vez e registre.
+- [ ] Grade espacial em `separate` e `target`, com meta de 200 unidades abaixo de 0,5 ms/passo. A migração para `Phaser.AUTO` foi antecipada na Fase 3. Atualize o golden uma vez e registre.
 - [ ] 2×2 contra bots: você e um bot aliado contra dois bots, com HUD do aliado.
 
 **Portão:** testes de mana por modo e de jogada por jogador, benchmark e smoke.
 
 ### Fase 3 — Animação articulada (M para o pipeline, P por personagem depois)
 
-- [ ] Spike com Lupus: arte em partes, AutoRig no Rigby2D, quatro animações, integração pelo runtime esquelético e pelo sprite sheet. Comparar tamanho do HTML, FPS no celular e aparência. Decidir runtime e ferramenta.
-- [ ] Moldes de esqueleto (bípede, pesado, voador, miniatura) com nomes de ossos padronizados e animações reutilizáveis.
-- [ ] Mapeamento de estado para animação em `view.mjs`, com fallback estático.
-- [ ] Refazer as 7 unidades atuais em partes, começando pelos bípedes.
-- [ ] Prompts e especificação de camadas para o gerador de imagens, para uso também na Fase 4.
+- [x] Adotar runtime próprio de recorte e integrar Phaser.AUTO com opção de Canvas.
+- [x] Criar os moldes bípede, pesado e voador com ossos padronizados e clipes reutilizáveis. Miniatura e flutuante ficam para a Fase 4.
+- [x] Mapear o estado para animação em `view.mjs`, com transições, queda após remoção e reserva estática.
+- [x] Gerar as seis folhas, recortar as peças e montar Lupus, Íris, Granito, Morcegos, Nival e Bambu.
+- [x] Documentar prompts, camadas, recortes e inclusão de personagens.
+- [x] Revisar a galeria, testar os dois renderizadores e medir a cena de 60 tropas com CPU normal e 4×.
 
-**Portão:** comparação do spike documentada, smoke e uma partida no celular com as 7 unidades animadas.
+**Portão automatizado.** Regras e golden idênticos, smoke nos dois renderizadores e três telas, quatro quadros a intervalos de 120 ms, capturas revisadas, Canvas sem limitação até 16 ms e crescimento do HTML até 1,5 MB. Uma partida em aparelho físico segue pendente.
 
 ### Fase 4 — Novas cartas e coleção (G, em lotes)
 
@@ -292,13 +275,12 @@ As novas cartas já nascem com arte em partes e rig. Por isso esta fase vem depo
 | D4 | Troféus nos modos | Recomendação: só no Clássico |
 | D5 | `index.html` no git | Recomendação: fazer o CI gerar o build e deixar de versionar o arquivo, ajustando `pages.yml`, AGENTS.md e README |
 | D6 | Licença | Pendente |
-| D7 | Vistas de frente e costas | Recomendação: não por enquanto, manter a vista 3/4 espelhada |
+| D7 | Vistas de frente e costas | **Resolvida.** Manter a vista única 3/4 espelhada |
 | D8 | Ritmo | Recomendação: velocidades ×0,75 junto com o afastamento, com teste humano antes de ir a 0,6 |
 
 ## 8. Riscos
 
-- **Arte em partes** é o maior gargalo: são 7 personagens refeitos mais os novos. Mitigação: moldes compartilhados, prompts padronizados e lote pequeno no spike.
-- **Ferramentas de animação novas.** Mitigação: o spike decide e o sprite sheet funciona como plano B independente de runtime.
+- **Arte em partes.** Os novos personagens precisarão de ajuste manual das juntas. Use os moldes, os prompts e a galeria da Fase 3.
 - **Ritmo mais lento** muda o balanceamento e o bot. Mitigação: golden, `balance.mjs` e teste humano no portão da Fase 0.
 - **Dessincronização** entre navegadores. Mitigação: B9, hash periódico e golden.
 - **Desempenho mobile** com 2×2, 5× e animação. Mitigação: grade espacial, WebGL e benchmark nos portões.

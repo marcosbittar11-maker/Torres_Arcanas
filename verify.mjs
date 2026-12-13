@@ -1,3 +1,4 @@
+import {migrate} from './src/profile.mjs'
 import {createDuel} from './src/bot.mjs'
 import assert from 'node:assert/strict'
 import {award,fresh,level,cards} from './src/engine.mjs'
@@ -73,3 +74,23 @@ assert.equal(custom.players[0].mana,7)
 assert(custom.overtime)
 assert.equal(custom.timeLeft,1)
 console.log('OK · configuração de torres, velocidade, duração, prorrogação e fases de mana')
+
+const legacy={trophies:270,wins:10,played:14,muted:true,
+ deck:[2,1,0,3,4,7,5,6],used:[.1,.2,.3,0,1,2,3,4],lanes:[1.8,.86]}
+const migrated=migrate(JSON.stringify(legacy))
+assert.deepEqual(migrated,{...legacy,version:2})
+assert.deepEqual(migrate(migrated),migrated)
+assert.deepEqual(migrate('{bad json'),fresh())
+assert.deepEqual(migrate({version:1,trophies:-5,wins:1.5,played:Infinity,muted:'true',
+ deck:[0,1,2,3,4,5,6,6],used:[NaN,-1,'3'],lanes:null}),fresh())
+for(const bad of [10,1.5,'2',-1,7]){
+ const p=migrate({...legacy,deck:[bad,1,0,3,4,5,6,7]})
+ assert.deepEqual(p.deck,fresh().deck)
+ assert.equal(p.trophies,270)
+}
+assert.deepEqual(migrate({deck:[1,0]}).deck,fresh().deck)
+assert.deepEqual(migrate({used:[0,2]}).used,[0,2,1,1,1,1,1,1])
+assert.deepEqual(migrate({used:[...legacy.used,3]}).used,legacy.used)
+assert.deepEqual(migrate({lanes:[.2]}).lanes,[.2,1])
+assert.deepEqual(migrate({lanes:[.3,.7,5]}).lanes,[.3,.7])
+console.log('OK · migração v1/v2, JSON inválido, números, IDs e tamanhos de arrays')

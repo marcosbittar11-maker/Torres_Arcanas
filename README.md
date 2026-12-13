@@ -36,7 +36,10 @@ Tropas são posicionadas no lado azul. Feitiços podem ser lançados em qualquer
 
 | Arquivo ou pasta | Responsabilidade |
 | --- | --- |
-| src/engine.mjs | Regras, cartas, torres, movimento, combate, bot e troféus |
+| src/engine.mjs | Configuração, jogadores, torres, movimento, combate e troféus |
+| src/cards.mjs | Atributos, habilidades, arte e efeitos das cartas |
+| src/bot.mjs | Criação do duelo, controlador e adaptação |
+| src/profile.mjs | Perfil v2, validação e migração |
 | src/app.mjs | Menus, entrada, perfil local, sons e integração com a simulação |
 | src/view.mjs | Cena Phaser, sprites, efeitos e coordenadas |
 | src/style.css | Layout responsivo |
@@ -58,7 +61,7 @@ Tropas são posicionadas no lado azul. Feitiços podem ser lançados em qualquer
 
 Durante uma fase, rode `npm test` para conferir regras e as 12 partidas de referência. O comando `node golden.mjs --update` substitui a referência e só deve ser usado ao aprovar mudanças de comportamento. Uma refatoração deve passar com o arquivo existente.
 
-No portão, reconstrua com `npm run build` e rode `node smoke.cjs`. O roteiro serve o HTML por interceptação local do Playwright e dispensa servidor. Ele verifica menu, baralho após recarga, batalha, mana, pausa, desistência, erros de página e colisões das barras de vida com a mão e o cronômetro em 390×844, 844×390 e 1440×900. Também confere o layout em 720×920.
+No portão, reconstrua com `npm run build` e rode `node smoke.cjs`. O roteiro confere a migração de um perfil v1 e serve o HTML por interceptação local do Playwright e dispensa servidor. Ele verifica menu, baralho após recarga, batalha, mana, pausa, desistência, erros de página e colisões das barras de vida com a mão e o cronômetro em 390×844, 844×390 e 1440×900. Também confere o layout em 720×920.
 
 Playwright é uma ferramenta externa disponível no ambiente de desenvolvimento. Se faltar, instale-o no ambiente de testes com `npm install --no-save --package-lock=false playwright`. A busca pelo Chromium segue a ordem `CHROMIUM_PATH`, `/opt/pw-browsers/chromium`, `/usr/bin/chromium` e navegador padrão do Playwright. As capturas ficam no diretório temporário do sistema, com prefixo `torres-`.
 

@@ -37,9 +37,17 @@ async function check(browser,width,height){
  const url='http://localhost/index.html'
  await page.route('**/*',route=>route.request().url()===url
   ?route.fulfill({path:join(__dirname,'index.html'),contentType:'text/html'}):route.abort())
+ const legacy=JSON.stringify({trophies:90,wins:3,played:3,muted:true,deck:[0,1,2,3,4,5,6,7]})
+ await page.addInitScript(value=>{
+  if(!localStorage.getItem('torres-arcanas-v1'))localStorage.setItem('torres-arcanas-v1',value)
+ },legacy)
  await page.goto(url)
  await page.waitForSelector('.health')
  await page.evaluate(()=>document.fonts.ready)
+ const stored=await page.evaluate(()=>[localStorage.getItem('torres-arcanas-v1'),JSON.parse(localStorage.getItem('torres-arcanas-v2'))])
+ assert.equal(stored[0],legacy)
+ assert.equal(stored[1].version,2)
+ assert.equal(stored[1].trophies,90)
  await layout(page,size,'inicio')
  if(width!==720){
   await press('#guide')
@@ -77,7 +85,7 @@ async function check(browser,width,height){
  }
  assert.deepEqual(errors,[],size)
  await page.close()
- console.log('OK ·',size,width===720?'layout':'layout, menu, persistência, mana, pausa, retomada e desistência')
+ console.log('OK ·',size,width===720?'layout':'layout, menu, migração v1/v2, persistência, mana, pausa, retomada e desistência')
 }
 
 async function main(){

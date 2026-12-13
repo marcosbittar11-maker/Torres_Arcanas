@@ -35,7 +35,9 @@ O pedido desta entrega é guardar o projeto completo no GitHub com instruções 
 
 Phaser 3.90 desenha com Canvas. Menus e interface usam DOM/CSS. JavaScript ES modules organiza as fontes. esbuild empacota o código.
 
-Battle, em src/engine.mjs, é independente do navegador. Recebe perfil e uma função aleatória opcional, permitindo simulações reproduzíveis.
+Em src/engine.mjs, `new Battle(config, players, random)` cria uma simulação independente do navegador. A configuração pode sobrescrever parcialmente defaultConfig, inclusive os grupos towers e mana. Os limiares de mana usam segundos restantes. Cada jogador possui team, deck e mana próprios. As torres e o placar pertencem às equipes.
+
+Para jogar contra o bot, use `createDuel(profile, random, config)` em src/bot.mjs. Essa função embaralha o baralho do bot, define rank e think, liga o controlador do jogador 0 e registra o histórico do jogador local 1. A função aleatória opcional é compartilhada pelo embaralhamento e pelas decisões. A cada passo, o motor atualiza tempo, mana e think, chama controllers e só então resolve pending. Ao aceitar `deploy(player, slot, x, y)`, o motor debita a mana, gira a mão e avisa os ouvintes de onPlay antes de criar efeitos e unidades. O ouvinte do duelo atualiza used e lanes de forma síncrona.
 
 src/app.mjs avança a simulação em passos de 1/40 de segundo. src/view.mjs alimenta essa integração a partir do Phaser e desenha o estado. A renderização consome b.fx. Em simulações longas sem renderização, limpe essa fila, como fazem os testes.
 
@@ -72,7 +74,7 @@ Ao usar uma carta, ela vai para o fim do baralho. A carta do índice 4 substitui
 | 6 | Bambu | 4 | Golpe terrestre de bastão em área ao redor |
 | 7 | Seiva | 2 | Quatro pulsos de 80 de cura para tropas aliadas na área |
 
-Os atributos completos estão em cards, no engine. Os IDs se relacionam aos recortes c0 a c7, aos sprites u0, u1, u2, u4, u5 e u6, ao perfil salvo e à matriz de respostas do bot.
+O registro cards em src/cards.mjs contém atributos, alvos, ataques, efeitos, feitiços, arte e preferências táticas. A matriz de respostas continua no controlador do bot até a Fase 4. Os IDs se relacionam aos recortes c0 a c7, aos sprites u0, u1, u2, u4, u5 e u6, ao perfil salvo e à matriz de respostas do bot.
 
 As unidades usam sprites estáticos animados por deslocamento, rotação e escala. Efeitos são desenhados pelo motor. As artes originais estão em generated_images/. atlas.sh refaz os recortes usando ImageMagick. O build normal usa somente assets/ e não precisa executar esse script.
 
@@ -115,19 +117,19 @@ A projeção vertical preserva o rio no centro do mapa e dá espaço entre a cen
 
 ## Persistência
 
-localStorage usa a chave torres-arcanas-v1, com trophies, wins, played, muted, deck, lanes e used.
+src/app.mjs procura torres-arcanas-v2 em localStorage. Quando a chave está ausente, lê torres-arcanas-v1. O aplicativo grava o resultado na chave v2 e conserva a v1 original.
 
-O carregamento verifica a permutação das oito cartas e combina os dados com valores padrão. Outros campos têm validação parcial. Antes de evoluir o formato, validar números, limites e arrays e planejar migração de perfis antigos ou corrompidos.
+A função pura migrate(raw) em src/profile.mjs aceita JSON ou objeto e entrega version 2. trophies, wins e played são inteiros finitos não negativos. muted é booleano. deck contém oito IDs inteiros distintos dentro do catálogo. used acompanha o tamanho de cards e lanes tem duas entradas. A migração corta excessos, preenche pesos ausentes com 1 e restaura o padrão de cada campo inválido. Um JSON ilegível restaura o perfil padrão.
 
 O progresso fica no navegador e na origem. Outra hospedagem pode apresentar perfil novo. Não há sincronização em conta, exportação de perfil ou salvamento de partida em andamento.
 
 ## Testes e evidências
 
-npm test executa verify.mjs. Cobre troféus, proteção de arena, mana, ciclo, feitiços, cura, vitória pela central, prorrogação, empate, 82 rotas e derrota contra cada um dos seis níveis ao ficar sem jogar.
+npm test executa verify.mjs e golden.mjs. Cobre troféus, proteção de arena, mana, ciclo, feitiços, cura, vitória pela central, prorrogação, empate, 82 rotas e derrota contra cada um dos seis níveis ao ficar sem jogar.
 
-check.cjs percorre menus, troca ordem de cartas, inicia partida, joga, desiste e captura diferentes resoluções. Ele registra erros de console. As capturas foram revisadas visualmente.
+O conjunto também verifica perfis, recursos independentes por jogador e configuração de partida. golden.mjs usa a estratégia 2 de tools/strategy.mjs e as sementes 100 e 101 em cada um dos seis níveis. A referência em golden.json foi registrada após o ajuste de ritmo da Fase 0. Cada hash SHA-256 cobre resultado, placar, tempo, mana, vida das torres, total de tropas e somas de suas coordenadas e vida. Preserve o arquivo durante refatorações.
 
-mobile.cjs tem asserções para toque, instruções, persistência após recarga, gasto de mana, pausa e retomada. Falha se detectar erro de página.
+smoke.cjs abre o HTML por interceptação local, verifica erros de página, migração e sobreposição das barras de vida com HUD e cronômetro. Em 390×844, 844×390 e 1440×900 percorre menus, troca cartas, recarrega, inicia uma partida, gasta mana, pausa, retoma e desiste. Em 720×920 verifica o layout inicial.
 
 Os roteiros foram executados em Chromium Linux com emulação mobile. Não houve validação em aparelho físico Android ou iOS. A instalação e os caminhos necessários estão no README.
 
@@ -139,17 +141,14 @@ O usuário recebeu links para o HTML e depois para um ZIP. Relatou que o link de
 
 A prévia privada do Cloud pediu login no ChatGPT. O usuário relatou erro 400 depois de autenticar. Localmente foi confirmado que a porta 3000 entregava os mesmos bytes de index.html. Uma requisição externa sem autenticação retornou HTTP 401. A causa do erro 400 da sessão não foi diagnosticada.
 
-O código no GitHub permite continuar sem depender daquele ambiente. Para entregar acesso mobile duradouro, configure hospedagem estática HTTPS e valide no aparelho do usuário. Subir o código ao GitHub não ativa um site por si só.
+O Pages publica index.html a partir de main. O workflow verifica as regras, os replays e a equivalência do build antes do deploy. As alterações em branches de desenvolvimento aguardam integração na main. A validação em aparelho físico continua pendente.
 
 O HTML é autocontido e pode funcionar offline quando aberto como página em navegador compatível. A prévia de arquivos do iOS pode restringir JavaScript. A abertura local universal no mobile não foi validada.
 
 ## Pendências para desenvolvimento
 
-- Publicar em HTTPS acessível no celular e validar em aparelho físico.
+- Validar no celular pelo Pages após a integração na main.
 - Avaliar balanceamento com jogadores após afastar torres.
-- Fortalecer validação e migração de dados salvos.
-- Tornar os testes de navegador portáveis e declarar sua dependência.
-- Melhorar asserções do roteiro desktop.
 - Consolidar regras CSS acumuladas e melhorar legibilidade em alterações futuras.
 - Medir desempenho com enxames, pois separação de tropas percorre pares.
 - Revisar acessibilidade, foco dos menus e áreas de toque.
@@ -172,10 +171,10 @@ São propostas. Acrescentar cartas exige considerar IDs, persistência, ciclo, a
 ## Como retomar
 
 1. Leia README, este documento e ROADMAP.md, que contém a auditoria e as fases planejadas.
-2. Instale com npm ci, execute npm test e npm run build.
-3. Abra pelo servidor e confira desktop e toque.
-4. Reproduza a pendência escolhida antes de mudar regras.
-5. Edite src/ e atualize o HTML gerado.
+2. Instale com npm ci e execute npm test.
+3. Reproduza a pendência escolhida antes de mudar regras.
+4. Edite src/ e use npm test durante a fase.
+5. No portão, execute npm run build e node smoke.cjs, examine as capturas e versione o HTML.
 6. Atualize este documento quando mudar comportamento ou resolver pendências.
 7. Ao publicar, confirme acesso na sessão e no aparelho adequados ao usuário.
 

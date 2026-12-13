@@ -33,9 +33,7 @@ export const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
 const length2d=(dx,dy)=>Math.sqrt(dx*dx+dy*dy)
 export const dist=(a,b)=>length2d(a.x-b.x,a.y-b.y)
 export const lane=x=>x<500?0:1, bridge=l=>250+500*l
-export function fresh(){
- return {trophies:0,wins:0,played:0,muted:false,deck:cards.map((c,i)=>i),lanes:[1,1],used:cards.map(()=>1)}
-}
+export {fresh} from './profile.mjs'
 export function award(p,result){
  p.played++
  if(result===1){p.wins++;p.trophies+=30}

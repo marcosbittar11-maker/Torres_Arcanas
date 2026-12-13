@@ -1,14 +1,13 @@
 import {createDuel,localPlayer} from './bot.mjs'
-import {level,cards,arenas,fresh,award} from './engine.mjs'
+import {migrate,fresh,profileKey,legacyKey} from './profile.mjs'
+import {level,cards,arenas,award} from './engine.mjs'
 import {launch} from './view.mjs'
 const $=id=>document.getElementById(id)
-const key='torres-arcanas-v1'
-let p=fresh(),saved=true
+let p,saved=true
 try{
- const stored=JSON.parse(localStorage.getItem(key))
- if(stored&&stored.deck?.slice().sort().join()==='0,1,2,3,4,5,6,7')p={...p,...stored}
-}catch{saved=false}
-function save(){try{localStorage.setItem(key,JSON.stringify(p));saved=true}catch{saved=false}}
+ p=migrate(localStorage.getItem(profileKey)??localStorage.getItem(legacyKey))
+}catch{p=fresh();saved=false}
+function save(){try{localStorage.setItem(profileKey,JSON.stringify(p));saved=true}catch{saved=false}}
 save()
 let audio,lastNote=0
 function unlock(){

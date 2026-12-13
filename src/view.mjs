@@ -28,6 +28,12 @@ function animate(spr,u,b){
  // O recuo é aditivo para não suprimir um disparo simultâneo.
  pose(spr,clip,t,now,spr.hurtAt==null?1:(now-spr.hurtAt)/.22)
 }
+// Cada arco de Graphics usa 100 segmentos no WebGL. Para barras de poucos pixels,
+// dois retângulos com cantos chanfrados evitam 400 vértices por preenchimento.
+function health(g,x,y,w,h,r){
+ const d=Math.min(w/2,r)
+ g.fillRect(x+d,y,w-2*d,h).fillRect(x,y+d,w,h-2*d)
+}
 export function launch(state){
  const params=new URLSearchParams(location.search)
  const root=document.querySelector('#game'),barRoot=document.querySelector('#bars')
@@ -95,9 +101,10 @@ export function launch(state){
    for(let i=0;i<55;i++){
     const q=clock*(.7+(i%5)*.13)+i*29.2
     let x=(i%2?1:-1)*(460+Math.abs(Math.sin(i*34))*440)+500+Math.cos(q)*19,y=510+Math.sin(i*42)*485+Math.sin(q)*29
-    lo.fillStyle(0xfcff8a,Math.max(0,.64*Math.sin(q))).fillCircle(px(x),py(y),(i%3+1)*s)
+    const size=(i%3+1)*s*2
+    if(Math.sin(q)>0)lo.fillStyle(0xfcff8a,.64*Math.sin(q)).fillEllipse(px(x),py(y),size,size,8)
     const stream=(i*137+clock*36)%1900-450
-    if(Math.abs(stream-250)>88&&Math.abs(stream-750)>88)lo.fillStyle(0xcfffff,Math.max(0,.59*Math.sin(q*2))).fillEllipse(px(stream),py(500+Math.sin(i*25)*33),s*(4+i%12),2*s)
+    if(Math.abs(stream-250)>88&&Math.abs(stream-750)>88)lo.fillStyle(0xcfffff,Math.max(0,.59*Math.sin(q*2))).fillEllipse(px(stream),py(500+Math.sin(i*25)*33),s*(4+i%12),2*s,10)
    }
    this.ghost.setVisible(false)
    if(state.selected!==null&&!state.modal){
@@ -151,8 +158,8 @@ export function launch(state){
      lo.fillStyle(0x1e1415,.32).fillEllipse(x,y+.428*h,w*1.02,h*.18)
      y+=h*attack*.025
     }else{
-     lo.fillStyle(0x11162c,.35).fillEllipse(x,y+h*.28,w*.83,h*.37)
-     lo.lineStyle(3*s,color(u.team),.95).strokeEllipse(x,y+h*.26,w*.8,h*.33)
+     lo.fillStyle(0x11162c,.35).fillEllipse(x,y+h*.28,w*.83,h*.37,18)
+     lo.lineStyle(3*s,color(u.team),.95).strokeEllipse(x,y+h*.26,w*.8,h*.33,20)
      if(spr.rig){
       animate(spr,u,b)
       const feet=y+h*(u.fly?-.22:.3)
@@ -164,8 +171,8 @@ export function launch(state){
       spr.setFlipX(u.dir<0).setRotation(walk*.08+attack*u.dir*.22)
      }
      let bw=(u.fly?38:54)*s,barY=y-h*.59
-     hi.fillStyle(0x14172c).fillRoundedRect(x-bw/2-2*s,barY-2*s,bw+4*s,10*s,4*s)
-     hi.fillStyle(color(u.team)).fillRoundedRect(x-bw/2,barY,bw*u.hp/u.max,6*s,2*s)
+     health(hi.fillStyle(0x14172c),x-bw/2-2*s,barY-2*s,bw+4*s,10*s,2*s)
+     health(hi.fillStyle(color(u.team)),x-bw/2,barY,bw*u.hp/u.max,6*s,s)
      if(u.slow>0)hi.lineStyle(3*s,0xb6ffff,.9).strokeEllipse(x,y+h*.41,w*.93,h*.35)
     }
     spr.setDepth(u.y+(u.fly?1200:0))
@@ -228,6 +235,6 @@ export function launch(state){
    })
   }
  }
- new Phaser.Game({type:params.get('renderer')==='canvas'?Phaser.CANVAS:Phaser.AUTO,width:W,height:H,parent:'board',transparent:true,banner:false,
+ new Phaser.Game({type:params.get('renderer')==='canvas'?Phaser.CANVAS:Phaser.AUTO,width:W,height:H,parent:'board',transparent:true,banner:false,antialiasGL:false,
   scene:Field,audio:{noAudio:true},input:{mouse:false,touch:false,keyboard:false},fps:{target:60}})
 }

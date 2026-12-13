@@ -45,6 +45,11 @@ async function open(browser,width,height,renderer,mode){
  await page.evaluate(()=>document.fonts.ready)
  const meta=await page.evaluate(()=>({renderer:arcanaDebug.renderer,parts:arcanaDebug.parts,missing:arcanaDebug.missing}))
  assert.equal(meta.renderer,renderer)
+ if(mode==='stress'&&renderer==='webgl')console.log('GPU ·',await page.evaluate(()=>{
+  const canvas=document.querySelector('#board canvas'),gl=canvas.getContext('webgl')||canvas.getContext('webgl2')
+  const info=gl.getExtension('WEBGL_debug_renderer_info')
+  return gl.getParameter(info?.UNMASKED_RENDERER_WEBGL??gl.RENDERER)
+ }))
  assert(meta.parts>=53)
  assert.deepEqual(meta.missing,[])
  return {page,errors,legacy}

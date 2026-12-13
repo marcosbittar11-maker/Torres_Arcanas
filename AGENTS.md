@@ -1,6 +1,6 @@
 # Orientações para agentes
 
-Leia README.md e DESENVOLVIMENTO.md antes de alterar o jogo.
+Leia README.md, DESENVOLVIMENTO.md e ROADMAP.md antes de alterar o jogo. Siga as fases e os portões de verificação do ROADMAP.
 
 - Edite src/. index.html é gerado por npm run build.
 - Mantenha o HTML final autocontido, incluindo imagens, fontes e motor.

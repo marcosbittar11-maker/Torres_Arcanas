@@ -173,7 +173,7 @@ São propostas. Acrescentar cartas exige considerar IDs, persistência, ciclo, a
 
 ## Como retomar
 
-1. Leia README e este documento.
+1. Leia README, este documento e ROADMAP.md, que contém a auditoria e as fases planejadas.
 2. Instale com npm ci, execute npm test e npm run build.
 3. Abra pelo servidor e confira desktop e toque.
 4. Reproduza a pendência escolhida antes de mudar regras.

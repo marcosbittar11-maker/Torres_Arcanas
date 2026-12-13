@@ -217,11 +217,11 @@ Cada fase termina em um **portão**, o único ponto em que se roda o conjunto co
 
 ### Fase 0 — Torres, ritmo e base de verificação (P)
 
-- [ ] Afastar as torres e ajustar velocidade, alcance e layout conforme a seção 2.
-- [ ] Trocar `Math.hypot` por `Math.sqrt` (B9).
-- [ ] Gravar replays de referência ("golden"): 12 partidas semeadas, com o jogador roteirizado de `balance.mjs` contra o bot nos 6 níveis, e hash do estado final em `golden.json`. Eles provam que uma refatoração não mudou o comportamento.
-- [ ] Unificar `check.cjs` e `mobile.cjs` em um smoke test com asserções, caminho do Chromium por variável ou detecção, e validação da folga entre torres e HUD.
-- [ ] Rodar `npm test` no CI antes do deploy do Pages.
+- [x] Afastar as torres e ajustar velocidade, alcance e layout conforme a seção 2.
+- [x] Trocar `Math.hypot` por `Math.sqrt` (B9).
+- [x] Gravar replays de referência ("golden"): 12 partidas semeadas, com o jogador roteirizado de `balance.mjs` contra o bot nos 6 níveis, e hash do estado final em `golden.json`. Eles provam que uma refatoração não mudou o comportamento.
+- [x] Unificar `check.cjs` e `mobile.cjs` em um smoke test com asserções, caminho do Chromium por variável ou detecção, e validação da folga entre torres e HUD.
+- [x] Rodar `npm test` no CI antes do deploy do Pages.
 
 **Portão:** `npm test`, golden, smoke em 390×844, 844×390 e 1440×900, e uma partida do proprietário no celular pelo Pages.
 

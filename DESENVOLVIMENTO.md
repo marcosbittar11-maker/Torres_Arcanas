@@ -107,13 +107,11 @@ As arenas reutilizam geometria e cenário com alteração de tonalidade. Não h�
 
 ## Afastamento das torres
 
-As posições y laterais mudaram de 264 e 736 para 208 e 792. As centrais ficam em y=175 e y=825.
+Na Fase 0 as laterais passaram de y=208/792 a 160/840 e as centrais de 175/825 a 100/900.
+Da margem lógica (442/558) ao centro da lateral são 282 unidades, ante 234. O alcance lateral passou de 206 para 225. A central mantém 216.
+A velocidade recebe o fator 0,75 na implantação. Os valores de referência das cartas continuam em cards.
 
-Usando as margens lógicas y=442 e y=558, a distância longitudinal entre margem e centro da torre lateral passou de 178 para 234 unidades, cerca de 31% a mais.
-
-Em simulação sem defesa, uma tropa colocada em x=250, y=575 levou aproximadamente 1,9 segundo entre alcançar y=442 e iniciar o primeiro ataque para Lupus, contra 1,2 antes. Para Granito, passou de 2,1 para 3,3 segundos. As velocidades foram preservadas.
-
-Os placares mobile foram reposicionados e redimensionados para reduzir sobreposição com as torres. Foram revisadas telas 390×844, 412×710, 720×920, 820×900, 1366×768, 844×390 e desktop 1440×900.
+A projeção vertical preserva o rio no centro do mapa e dá espaço entre a central inferior e a mão. O cronômetro fica no canto superior direito. O bot pode colocar Granito atrás e ao lado da central, na direção da ponte escolhida.
 
 ## Persistência
 

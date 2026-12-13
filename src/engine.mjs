@@ -1,3 +1,5 @@
+const LATERAL_Y=160,KING_Y=100,LATERAL_RANGE=225,SPEED_SCALE=.75
+const BANK=442,FIELD=1000
 export const cards=[
  {name:'Lupus',cost:3,hp:670,dmg:114,rate:1.05,range:28,speed:83,role:'Espadachim',desc:'O primeiro golpe causa o dobro de dano. Ideal para interceptar invasores.'},
  {name:'Íris',cost:3,hp:312,dmg:77,rate:1,range:202,speed:61,air:true,role:'Arqueira',desc:'Acerta alvos terrestres e aéreos. Cada terceira flecha causa dano duplo.'},
@@ -41,21 +43,22 @@ export class Battle{
   this.deck=[shuffled,p.deck.slice()]
   this.think=6-this.rank*.91+this.rnd()
   for(let team=0;team<2;team++)for(let k=0;k<3;k++){
-   const king=k===2,hp=king?3200:2000
-   this.towers.push({uid:this.seq++,team,k,king,tower:true,x:king?500:bridge(k),y:team?(king?825:792):(king?175:208),
-    hp,max:hp,rad:king?64:46,dmg:king?91:77,range:king?216:206,rate:king?.95:.9,cool:.5,air:true})
+   const king=k===2,hp=king?3200:2000,y=king?KING_Y:LATERAL_Y
+   this.towers.push({uid:this.seq++,team,k,king,tower:true,x:king?500:bridge(k),y:team?FIELD-y:y,
+    hp,max:hp,rad:king?64:46,dmg:king?91:77,range:king?216:LATERAL_RANGE,rate:king?.95:.9,cool:.5,air:true})
   }
  }
  // Snap a drop on an occupied tower to the nearest clear tile.
  adjustDrop(team,id,x,y){
   if(!cards[id]?.radius && x>=0&&x<=1000&&y>=0&&y<=1000){
-   if((team?1000-y:y)>442 && (team?1000-y:y)<=500)y=team?558:442
+   if((team?FIELD-y:y)<=FIELD/2)y=team?Math.max(y,FIELD-BANK):Math.min(y,BANK)
    for(const t of this.towers){
     if(t.team!==team||!t.hp)continue
     const d=dist({x,y},t),r=t.rad+24
     if(d<r){
      const dx=d<5?0:(x-t.x)/d,dy=d<5?(team?-1:1):(y-t.y)/d
      x=t.x+dx*r;y=t.y+dy*r
+     if(y<0||y>FIELD)y=t.y+(team?-r:r)
     }
    }
   }
@@ -65,7 +68,7 @@ export class Battle{
   if(!cards[id]||x<0||x>1000||y<0||y>1000)return false
   if(cards[id].radius)return true
   const f=team?1000-y:y
-  return f<=442 && !this.towers.some(t=>t.hp>0&&dist({x,y},t)<t.rad+20)
+  return f<=BANK && !this.towers.some(t=>t.hp>0&&dist({x,y},t)<t.rad+20)
  }
  deploy(team,slot,x,y){
   const d=this.deck[team],id=d[slot],c=cards[id]
@@ -88,7 +91,7 @@ export class Battle{
    const n=c.count||1
    for(let i=0;i<n;i++){
     const pos={x:clamp(x+(n>1?(i%2?23:-23):0),15,985),y:clamp(y+(n>1?(i<2?-21:21):0),18,982)}
-    this.troops.push({...pos,...c,team,id,lane:lane(x),uid:this.seq++,max:c.hp,rad:c.fly?15:id===2?33:23,wait:.45,slow:0,cool:0,hits:0,dir:team?-1:1})
+    this.troops.push({...pos,...c,speed:c.speed*SPEED_SCALE,team,id,lane:lane(x),uid:this.seq++,max:c.hp,rad:c.fly?15:id===2?33:23,wait:.45,slow:0,cool:0,hits:0,dir:team?-1:1})
    }
   }
   return true
@@ -259,15 +262,15 @@ export class Battle{
   const adapt=id=>weights.reduce((s,w,i)=>s+w*counters[id][i],0)*1.8*adaptation/total
   this.think=.35+(1-skill)*.55
   const enemy=this.troops.filter(t=>t.team===1),own=this.troops.filter(t=>!t.team)
-  const danger=enemy.filter(t=>t.y<615)
-  const urgency=danger.some(t=>t.y<460)
+  const danger=enemy.filter(t=>t.y<FIELD-BANK+57)
+  const urgency=danger.some(t=>t.y<BANK+18)
   const bias=(p.lanes[1]-p.lanes[0])/(p.lanes[0]+p.lanes[1])
   let options=[]
   for(let slot=0;slot<4;slot++){
    const id=this.deck[0][slot],c=cards[id]
    if(c.cost>m)continue
    const offer=(value,x,y)=>{
-    x=clamp(x,25,975);y=clamp(y,25,c.radius?975:434)
+    x=clamp(x,25,975);y=clamp(y,25,c.radius?FIELD-25:BANK-8)
     const pos=this.adjustDrop(0,id,x,y)
     x=pos.x;y=pos.y
     if(this.valid(0,id,x,y))options.push({slot,x,y,value:value+r()*(12-11*skill)})
@@ -278,7 +281,7 @@ export class Battle{
      const damage=hits.reduce((s,t)=>s+Math.min(370,t.hp),0)
      const tower=this.towers.find(t=>t.team&&t.hp&&dist(t,target)<140)
      if(damage>230||tower&&(tower.hp<=135||m>9||this.overtime))
-      offer(damage/95+(tower?2:0)+(tower?.hp<=135?28:0)+(urgency&&target.y<490?4:0),target.x,target.y-(target.walk?24:0))
+      offer(damage/95+(tower?2:0)+(tower?.hp<=135?28:0)+(urgency&&target.y<FIELD/2-10?4:0),target.x,target.y-(target.walk?24:0))
     }
    }else if(id===7){
     for(let u of own){
@@ -291,10 +294,10 @@ export class Battle{
     const packed=threat.length>2,fly=threat.some(t=>t.fly),tank=threat.some(t=>t.id===2)
     
     let value=1.5+(1-tower.hp/tower.max)*2+adapt(id)
-    let x=bx+(r()-.5)*84,y=390+r()*42
+    let x=bx+(r()-.5)*84,y=BANK-52+r()*42
     if(threat.length){
      const lead=threat[0]
-     value+=3+Math.min(4,threat.length)+Math.max(0,(510-lead.y)/70)
+     value+=3+Math.min(4,threat.length)+Math.max(0,(BANK+68-lead.y)/70)
      if(id===2)value-=9
      if(fly)value+=c.air?4:-8
      if(packed&&(id===5||id===6&&!fly))value+=4
@@ -307,7 +310,11 @@ export class Battle{
      if(!push.length&&id===2&&m>6)value+=3
      if(push.some(u=>u.hp>500)&&c.range>100)value+=4
      if(push.length>3)value-=3
-     if(id===2&&m<8&&skill>.35)y=115
+     if(id===2&&m<8&&skill>.35){
+      const king=this.towers[2]
+      x=king.x+sign*(king.rad+45)
+      y=Math.max(25,king.y-60)
+     }
      if(skill>=.6&&m>=8&&!push.length&&[0,2,6].includes(id))value+=2
      if(skill>=.6&&push.some(t=>t.id===2)&&c.range>=100)value+=3
     }
@@ -317,7 +324,7 @@ export class Battle{
   if(!options.length)return
   options.sort((a,b)=>b.value-a.value)
   const best=options[0]
-  if(skill>=.6&&!danger.length&&m>=3&&own.some(u=>u.id===2&&u.y<560)&&[1,5].includes(this.deck[0][best.slot])){
+  if(skill>=.6&&!danger.length&&m>=3&&own.some(u=>u.id===2&&u.y<FIELD-BANK+2)&&[1,5].includes(this.deck[0][best.slot])){
    this.deploy(0,best.slot,best.x,best.y);this.think=1.7;return
   }
   if(!urgency&&m<4+skill*1.5&&!danger.length&&best.value<9&&this.timeLeft>15)return

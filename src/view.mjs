@@ -12,7 +12,7 @@ export function launch(state){
   root.classList.toggle('compact',compact)
   const width=compact?Math.min(W*1.68,Math.max(W*1.35,H*1.24)):W
   map.style.width=width+'px';map.style.left=(W-width)/2+'px'
-  S=Math.min(H,W/(compact?.77:1.64));X=width*.568;Y=H*.852;T=0;L=(W-X)/2
+  S=Math.min(H,W/(compact?.77:1.64));X=width*.568;Y=H*.716;T=(H*.852-Y)/2;L=(W-X)/2
   if(compact)S=Math.min(S,1.5*W)
  }
  resize()
@@ -83,7 +83,7 @@ export function launch(state){
    }
    const present=new Set()
    for(let u of [...b.towers,...b.troops]){
-    let x=px(u.x),y=py(u.y),h=s*(u.tower?(u.king?150:126):[78,75,96,0,45,76,80][u.id])
+    let x=px(u.x),y=py(u.y),h=s*(u.tower?(u.king?132:116):[78,75,96,0,45,76,80][u.id])
     if(u.hp<=0){
      if(u.bar)u.bar.hidden=true
      lo.fillStyle(0x493127,.43).fillEllipse(x,y,h*.85,h*.39)

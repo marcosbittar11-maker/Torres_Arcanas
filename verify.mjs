@@ -7,10 +7,14 @@ for(let i=0;i<3;i++)award(p,1)
 assert.equal(level(p.trophies),1)
 award(p,0);assert.equal(p.trophies,90)
 let b=testBattle()
+assert.deepEqual(b.towers.map(t=>t.y),[160,160,100,840,840,900])
+assert.equal(b.towers[0].range,225)
+assert.equal(b.towers[2].range,216)
 assert(!b.deploy(1,0,250,240))
-assert(b.deploy(1,2,250,935));assert.equal(b.mana[1],1);assert.equal(b.deck[1][2],4)
+assert(b.deploy(1,2,250,970));assert.equal(b.mana[1],1);assert.equal(b.deck[1][2],4)
+assert.equal(b.troops[0].speed,cards[2].speed*.75)
 assert(!b.deploy(1,1,250,590))
-steps(b,850);assert(b.towers[0].hp<2000)
+steps(b,1300);assert(b.towers[0].hp<2000)
 b=testBattle()
 assert(b.deploy(1,3,250,b.towers[0].y));steps(b,22);assert.equal(b.towers[0].hp,1865)
 steps(b,7220);assert(b.overtime);steps(b,1810);assert.equal(b.result,1)
@@ -20,12 +24,13 @@ b=testBattle();b.deploy(1,0,200,620);b.deck[1][1]=7;b.hurt(b.troops[0],245)
 b.deploy(1,1,200,620);steps(b,6);assert.equal(b.troops[0].hp,505)
 for(const team of [0,1])for(let x=0;x<=1000;x+=25){
  const b=testBattle();b.deck[0]=b.deck[1].slice()
- b.deploy(team,2,x,team?950:50)
- for(let i=0;i<1000;i++){
+ const pos=b.adjustDrop(team,2,x,team?950:50)
+ assert(b.deploy(team,2,pos.x,pos.y))
+ for(let i=0;i<1600;i++){
   b.step(.025)
   for(const t of b.troops)if(Math.abs(t.y-500)<55)assert(Math.abs(t.x%500-250)<=52)
  }
- assert(b.towers.some(t=>t.hp<t.max))
+ assert(b.towers.some(t=>t.team!==team&&t.hp<t.max),`rota ${team}/${x}`)
 }
 for(let i=0;i<6;i++){
  b=new Battle(fresh());b.rank=i

@@ -18,7 +18,8 @@ export const arenas=[
 ]
 export function level(trophies){return arenas.filter(a=>a[0]<=trophies).length-1}
 export const clamp=(x,l,h)=>Math.max(l,Math.min(h,x))
-const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y)
+const length2d=(dx,dy)=>Math.sqrt(dx*dx+dy*dy)
+const dist=(a,b)=>length2d(a.x-b.x,a.y-b.y)
 const lane=x=>x<500?0:1, bridge=l=>250+500*l
 export function fresh(){
  return {trophies:0,wins:0,played:0,muted:false,deck:cards.map((c,i)=>i),lanes:[1,1],used:cards.map(()=>1)}
@@ -160,10 +161,10 @@ export class Battle{
     }
    }
   }
-  let dx=x-u.x,dy=y-u.y,dd=Math.max(1,Math.hypot(dx,dy))
+  let dx=x-u.x,dy=y-u.y,dd=Math.max(1,length2d(dx,dy))
   if(!u.fly)for(const b of this.towers){
    if(!b.hp||b===t)continue
-   const tx=b.x-u.x,ty=b.y-u.y,d=Math.hypot(tx,ty)
+   const tx=b.x-u.x,ty=b.y-u.y,d=length2d(tx,ty)
    const along=(tx*dx+ty*dy)/dd,cross=(tx*dy-ty*dx)/dd,radius=b.rad+u.rad*.6
    // Tangent steering prevents a unit deployed behind a tower from pinning.
    if(d<radius+22&&along>0&&along<dd&&Math.abs(cross)<radius){
